@@ -62,6 +62,9 @@ export default function FieldMap() {
   const select = useFieldsStore((s) => s.select);
   const hover = useFieldsStore((s) => s.hover);
 
+  // Terra Draw adds its own layers, which MapLibre refuses before the style has loaded. In a
+  // background tab animation frames pause, so the style can finish long after this mounts.
+  const [styleLoaded, setStyleLoaded] = useState(false);
   const data = useMemo(() => toFeatureCollection(fields), [fields]);
   const labels = useMemo(() => toLabelPoints(fields), [fields]);
   // The filter is a layer expression: toggling a crop does not rebuild the source.
@@ -94,6 +97,7 @@ export default function FieldMap() {
       attributionControl={false}
       interactiveLayerIds={[FILL_LAYER]}
       onLoad={(e) => {
+        setStyleLoaded(true);
         // Test hook: lets e2e tests convert coordinates to screen points.
         Object.assign(window, { __fieldMap: e.target });
       }}
@@ -162,7 +166,7 @@ export default function FieldMap() {
         />
       </Source>
       <FeatureStateSync />
-      <DrawControl />
+      {styleLoaded && <DrawControl />}
     </Map>
   );
 }
