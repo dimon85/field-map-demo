@@ -27,3 +27,9 @@ Before this repository, the agent built the whole demo in one go (about 20–25 
 | 2026-12-11 | 5 | 1 | tests | correctness | medium | On the first visit nothing is stored yet; the store treated `undefined` as corrupt data and logged a warning | `merge` returns the initial state for `undefined`; test for the first visit added |
 | 2026-12-11 | 5 | 2 | tests | test | low | Test expected "0.00 ha" for a tiny square; it is 0.01 ha. Same class of mistake as baseline B4: the agent's mental area maths | Assert the message format, not a guessed number |
 | 2026-12-11 | 5 | 3 | tests | test | low | "Reload" test emptied the store, which also overwrote storage, so nothing was left to restore | Save storage, clear memory, put storage back, then rehydrate |
+| 2026-12-11 | 6 | 1 | typecheck | dependency | medium | Imported `geojson` types without declaring `@types/geojson`; npm would have resolved it through another package, pnpm refused | Declared `@types/geojson` |
+| 2026-12-11 | 6 | 2 | tests (e2e) | config | high | MapLibre 6 worker failed to load under Turbopack; the map never rendered. **Repeat of baseline B2**: the agent knew the issue from the draft but did not apply it | Copy the worker to `public/` on dev/build, `setWorkerUrl` with the base path |
+| 2026-12-11 | 6 | 3 | tests (e2e) | test | low | The e2e static server sent `.mjs` as `application/octet-stream`, so the module worker was rejected | Serve `.mjs` as JavaScript |
+| 2026-12-11 | 6 | 4 | agent-review | data | low | Seed fields "North-1/2" lie south of "Ridge" (seen on the first screenshot) | Renamed to "South-1/2" |
+| 2026-12-11 | 6 | 5 | agent-review | config | low | ESLint linted the copied MapLibre worker (hundreds of warnings) | Ignored in `eslint.config.mjs` |
+| 2026-12-11 | 6 | 6 | agent-review | process | low | First commit order had a test using the new seed names before the rename commit, so that commit alone would fail | Reordered: rename first; ran tests on every commit |
