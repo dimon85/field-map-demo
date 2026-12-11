@@ -38,6 +38,7 @@ Lessons from this project's findings log; check them before repeating the mistak
 
 - **Test results:** judge a run by its exit code and the full summary. Never filter output down to one line ("Tests 23 passed" hid "Test Files 1 failed").
 - **MapLibre 6 worker:** bundlers move the module and break the worker URL. The worker is copied to `public/` by `scripts/copy-maplibre-worker.mjs` and set with `setWorkerUrl`.
+- **Terra Draw closing click:** the click that closes a polygon also reaches the map's click handler. Ignore map clicks right after a finish event (`isFinishClick`), or the new field gets deselected.
 - **Areas:** do not compute expected areas in your head; assert a tolerance or the format.
 - **Dependencies:** pnpm is strict; import only packages declared in `package.json` (types included).
 - **Commits:** run the tests on every commit when splitting work, not only on the last one.
