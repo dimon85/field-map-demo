@@ -3,7 +3,7 @@ import type { FieldPolygon } from "./field";
 import { areaHa, describeIssue, validateGeometry } from "./geometry";
 import { SEED_FIELDS } from "./seed";
 
-const [north1, north2] = SEED_FIELDS;
+const [south1, south2] = SEED_FIELDS;
 
 function square(lng: number, lat: number, size: number): FieldPolygon {
   return {
@@ -22,13 +22,13 @@ function square(lng: number, lat: number, size: number): FieldPolygon {
 
 describe("areaHa", () => {
   it("measures a 1.0 x 0.6 km field as about 60 ha", () => {
-    expect(areaHa(north1.geometry)).toBeCloseTo(61, 0);
+    expect(areaHa(south1.geometry)).toBeCloseTo(61, 0);
   });
 });
 
 describe("validateGeometry", () => {
   it("accepts a field that only shares a border with its neighbour", () => {
-    expect(validateGeometry(north2.geometry, [north1])).toEqual([]);
+    expect(validateGeometry(south2.geometry, [south1])).toEqual([]);
   });
 
   it("rejects a self-crossing boundary and reports nothing else", () => {
@@ -56,8 +56,8 @@ describe("validateGeometry", () => {
   it("reports an overlap with the neighbour's name and area", () => {
     const issues = validateGeometry(square(32.01, 48.301, 0.002), SEED_FIELDS);
     expect(issues).toEqual([
-      expect.objectContaining({ kind: "overlap", fieldId: north1.id, fieldName: "North-1" }),
+      expect.objectContaining({ kind: "overlap", fieldId: south1.id, fieldName: "South-1" }),
     ]);
-    expect(describeIssue(issues[0])).toMatch(/^Overlaps North-1 by \d+\.\d{2} ha\.$/);
+    expect(describeIssue(issues[0])).toMatch(/^Overlaps South-1 by \d+\.\d{2} ha\.$/);
   });
 });
