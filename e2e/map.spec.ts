@@ -34,3 +34,17 @@ test("hiding the fields panel gives the map the room", async ({ page }) => {
   await expect(page.getByRole("complementary", { name: "Fields" })).toBeHidden();
   await expect.poll(mapWidth).toBeGreaterThan(before);
 });
+
+test("with many fields only the table scrolls; the panel buttons stay in view", async ({ page }) => {
+  await page.goto("./");
+  await waitForFields(page, 3);
+  await page.getByRole("button", { name: "+1000 test fields" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1003);
+
+  const table = page.getByRole("region", { name: "Fields table" });
+  const scrolls = await table.evaluate((el) => el.scrollHeight > el.clientHeight);
+  expect(scrolls).toBe(true);
+  // Both buttons are reachable without scrolling the panel.
+  await expect(page.getByRole("button", { name: "+1000 test fields" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Reset demo data" })).toBeInViewport();
+});
