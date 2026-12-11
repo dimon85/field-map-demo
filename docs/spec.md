@@ -11,10 +11,13 @@ interface Field {
   id: string;        // UUID v4
   name: string;      // 1–60 characters, trimmed
   crop: Crop;
+  cadastralNumber?: string; // optional, "0000000000:00:000:0000"
   geometry: Polygon; // GeoJSON, WGS84, one outer ring, no holes
 }
 ```
 
+- Coordinates are `[longitude, latitude]` in WGS84 (EPSG:4326). The schema checks the ranges, which catches swapped pairs.
+- `cadastralNumber` links a field to a parcel in the State Land Cadastre (KOATUU : zone : quarter : parcel). Optional, format-checked only; no lookup against the public cadastral map.
 - Area is derived from the geometry (Turf), never stored, so it cannot go stale.
 - Fields live in a Zustand store persisted to `localStorage`. Stored data is parsed with Zod on load; invalid data is dropped with a console warning and the demo seed is used.
 - Seed: three adjacent fields on farmland in Kirovohrad oblast.
@@ -75,7 +78,7 @@ Stack: terra-draw, Playwright.
 
 Stack: React Hook Form, Zod, Radix UI (Select, Dialog).
 
-- AC1: The selected field's name and crop are edited in a form validated by the same Zod schema as storage.
+- AC1: The selected field's name, crop and cadastral number are edited in a form validated by the same Zod schema as storage.
 - AC2: "Edit boundary": drag corners, add corners via midpoints, delete a corner; area updates on save.
 - AC3: A save that breaks a rule shows the message and keeps the edit open.
 - AC4: Deleting a field asks for confirmation (Radix Dialog).
