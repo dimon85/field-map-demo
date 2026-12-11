@@ -42,6 +42,9 @@ Lessons from this project's findings log; check them before repeating the mistak
 - **Areas:** do not compute expected areas in your head; assert a tolerance or the format.
 - **Dependencies:** pnpm is strict; import only packages declared in `package.json` (types included).
 - **Commits:** run the tests on every commit when splitting work, not only on the last one.
+- **Regression tests:** run a new test against the old code first; a test that passes on both proves nothing. MapLibre's `queryRenderedFeatures` merges features with the same id, so it cannot count duplicate labels.
+- **Library APIs:** read the installed package's typings or shipped docs before writing against it (TanStack Table v9, Terra Draw `midpoints: { draggable: true }`); memory is often a major version behind.
+- **Map timing in e2e:** never wait a fixed time for the camera; poll until it stops and the target is on screen (`waitForInView`). A drag on a moving map stops the camera.
 
 ## Code rules
 

@@ -14,7 +14,7 @@ import Map, {
   useMap,
 } from "react-map-gl/maplibre";
 import { cropColor, MAP_STYLE } from "@/lib/map/style";
-import { fieldsBounds, toFeatureCollection } from "@/lib/map/field-features";
+import { fieldsBounds, toFeatureCollection, toLabelPoints } from "@/lib/map/field-features";
 import { useFieldsStore } from "@/store/fields-store";
 import { DrawControl, isFinishClick } from "./draw-control";
 
@@ -63,6 +63,7 @@ export default function FieldMap() {
   const hover = useFieldsStore((s) => s.hover);
 
   const data = useMemo(() => toFeatureCollection(fields), [fields]);
+  const labels = useMemo(() => toLabelPoints(fields), [fields]);
   // The filter is a layer expression: toggling a crop does not rebuild the source.
   const mode = useFieldsStore((s) => s.mode);
   // While a boundary is edited, Terra Draw shows the editable copy; hide the saved shape under it.
@@ -141,6 +142,9 @@ export default function FieldMap() {
             "line-width": ["case", isSelected, 3, 2],
           }}
         />
+      </Source>
+      {/* One point per field, so a field crossing a tile edge is not labelled twice. */}
+      <Source id="field-labels" type="geojson" data={labels}>
         <Layer
           id="fields-label"
           type="symbol"
