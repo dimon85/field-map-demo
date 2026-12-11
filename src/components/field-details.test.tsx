@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SEED_FIELDS } from "@/lib/seed";
 import { useFieldsStore } from "@/store/fields-store";
+import { AppHeader } from "./app-header";
 import { FieldDetails } from "./field-details";
 import { FieldsPanel } from "./fields-panel";
 
@@ -21,6 +22,7 @@ function renderPanels() {
   const user = userEvent.setup();
   render(
     <>
+      <AppHeader />
       <FieldsPanel />
       <FieldDetails />
     </>,
@@ -132,7 +134,7 @@ describe("boundary editing panel", () => {
     expect(screen.getByRole("button", { name: "Save boundary" })).toBeDisabled();
     expect(screen.getByRole("complementary", { name: "Edit boundary of Ridge" })).toBeInTheDocument();
     // Drawing a new field is not offered while a boundary is being edited.
-    expect(screen.queryByRole("button", { name: "+ Draw field" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+ Add field" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(useFieldsStore.getState().mode).toBe("view");

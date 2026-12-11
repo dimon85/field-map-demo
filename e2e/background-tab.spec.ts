@@ -19,9 +19,13 @@ test("the map starts without errors when animation frames are delayed", async ({
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto("./");
+  // While the map is not ready, a skeleton holds its place; it goes once the map has loaded.
+  const skeleton = page.getByRole("status", { name: "Loading map" });
+  await expect(skeleton).toBeVisible();
   await waitForFields(page, 3);
+  await expect(skeleton).toBeHidden();
   // Drawing works once the map is ready.
-  await page.getByRole("button", { name: "+ Draw field" }).click();
+  await page.getByRole("button", { name: "+ Add field" }).click();
   await expect(page.getByRole("button", { name: "Cancel drawing" })).toBeVisible();
   expect(errors).toEqual([]);
 });

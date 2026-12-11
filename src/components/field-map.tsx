@@ -17,6 +17,7 @@ import { cropColor, MAP_STYLE } from "@/lib/map/style";
 import { fieldsBounds, toFeatureCollection, toLabelPoints } from "@/lib/map/field-features";
 import { useFieldsStore } from "@/store/fields-store";
 import { DrawControl, isFinishClick } from "./draw-control";
+import { MapSkeleton } from "./map-skeleton";
 
 // See scripts/copy-maplibre-worker.mjs.
 setWorkerUrl(`${process.env.NEXT_PUBLIC_BASE_PATH}/maplibre-gl-worker.mjs`);
@@ -90,84 +91,88 @@ export default function FieldMap() {
   }, [selectedId, selectionSource]);
 
   return (
-    <Map
-      ref={mapRef}
-      mapStyle={MAP_STYLE}
-      initialViewState={initialView}
-      attributionControl={false}
-      interactiveLayerIds={[FILL_LAYER]}
-      onLoad={(e) => {
-        setStyleLoaded(true);
-        // Test hook: lets e2e tests convert coordinates to screen points.
-        Object.assign(window, { __fieldMap: e.target });
-      }}
-      onIdle={markRenderedFields}
-      onResize={(e) => {
-        // The details panel narrows the map when a field is selected; keep that field on screen.
-        // A table selection starts a fly-to sized for the wider map, so judge after it ends.
-        const map = e.target;
-        if (map.isMoving()) map.once("moveend", () => keepSelectedInView(map));
-        else keepSelectedInView(map);
-      }}
-      onClick={(e) => {
-        // While drawing, clicks belong to Terra Draw; the closing click must not deselect the new field.
-        if (useFieldsStore.getState().mode !== "view" || isFinishClick()) return;
-        select(fieldIdAt(e), "map");
-      }}
-      onMouseMove={(e) => {
-        if (useFieldsStore.getState().mode !== "view") return;
-        const id = fieldIdAt(e);
-        if (id === useFieldsStore.getState().hoveredId) return;
-        hover(id);
-        // Set the cursor directly: a React prop would re-render the map on every hover change.
-        e.target.getCanvas().style.cursor = id ? "pointer" : "";
-      }}
-      onMouseLeave={() => hover(null)}
-      style={{ width: "100%", height: "100%" }}
-    >
-      <AttributionControl compact={false} />
-      <NavigationControl position="top-right" showCompass={false} />
-      <Source id={SOURCE_ID} type="geojson" data={data} promoteId="fieldId">
-        <Layer
-          id={FILL_LAYER}
-          type="fill"
-          filter={cropFilter}
-          paint={{
-            "fill-color": cropColor,
-            "fill-opacity": ["case", isSelected, 0.65, isHovered, 0.5, 0.35],
-          }}
-        />
-        <Layer
-          id="fields-outline"
-          type="line"
-          filter={cropFilter}
-          paint={{
-            "line-color": ["case", isSelected, "#ffffff", cropColor],
-            "line-width": ["case", isSelected, 3, 2],
-          }}
-        />
-      </Source>
-      {/* One point per field, so a field crossing a tile edge is not labelled twice. */}
-      <Source id="field-labels" type="geojson" data={labels}>
-        <Layer
-          id="fields-label"
-          type="symbol"
-          filter={cropFilter}
-          layout={{
-            "text-field": ["get", "label"],
-            "text-font": ["Noto Sans Regular"],
-            "text-size": 13,
-          }}
-          paint={{
-            "text-color": "#ffffff",
-            "text-halo-color": "#000000",
-            "text-halo-width": 1.2,
-          }}
-        />
-      </Source>
-      <FeatureStateSync />
-      {styleLoaded && <DrawControl />}
-    </Map>
+    <div className="relative h-full w-full">
+      <Map
+        ref={mapRef}
+        mapStyle={MAP_STYLE}
+        initialViewState={initialView}
+        attributionControl={false}
+        interactiveLayerIds={[FILL_LAYER]}
+        onLoad={(e) => {
+          setStyleLoaded(true);
+          // Test hook: lets e2e tests convert coordinates to screen points.
+          Object.assign(window, { __fieldMap: e.target });
+        }}
+        onIdle={markRenderedFields}
+        onResize={(e) => {
+          // The details panel narrows the map when a field is selected; keep that field on screen.
+          // A table selection starts a fly-to sized for the wider map, so judge after it ends.
+          const map = e.target;
+          if (map.isMoving()) map.once("moveend", () => keepSelectedInView(map));
+          else keepSelectedInView(map);
+        }}
+        onClick={(e) => {
+          // While drawing, clicks belong to Terra Draw; the closing click must not deselect the new field.
+          if (useFieldsStore.getState().mode !== "view" || isFinishClick()) return;
+          select(fieldIdAt(e), "map");
+        }}
+        onMouseMove={(e) => {
+          if (useFieldsStore.getState().mode !== "view") return;
+          const id = fieldIdAt(e);
+          if (id === useFieldsStore.getState().hoveredId) return;
+          hover(id);
+          // Set the cursor directly: a React prop would re-render the map on every hover change.
+          e.target.getCanvas().style.cursor = id ? "pointer" : "";
+        }}
+        onMouseLeave={() => hover(null)}
+        style={{ width: "100%", height: "100%" }}
+      >
+        <AttributionControl compact={false} />
+        <NavigationControl position="top-right" showCompass={false} />
+        <Source id={SOURCE_ID} type="geojson" data={data} promoteId="fieldId">
+          <Layer
+            id={FILL_LAYER}
+            type="fill"
+            filter={cropFilter}
+            paint={{
+              "fill-color": cropColor,
+              "fill-opacity": ["case", isSelected, 0.65, isHovered, 0.5, 0.35],
+            }}
+          />
+          <Layer
+            id="fields-outline"
+            type="line"
+            filter={cropFilter}
+            paint={{
+              "line-color": ["case", isSelected, "#ffffff", cropColor],
+              "line-width": ["case", isSelected, 3, 2],
+            }}
+          />
+        </Source>
+        {/* One point per field, so a field crossing a tile edge is not labelled twice. */}
+        <Source id="field-labels" type="geojson" data={labels}>
+          <Layer
+            id="fields-label"
+            type="symbol"
+            filter={cropFilter}
+            layout={{
+              "text-field": ["get", "label"],
+              "text-font": ["Noto Sans Regular"],
+              "text-size": 13,
+            }}
+            paint={{
+              "text-color": "#ffffff",
+              "text-halo-color": "#000000",
+              "text-halo-width": 1.2,
+            }}
+          />
+        </Source>
+        <FeatureStateSync />
+        {styleLoaded && <DrawControl />}
+      </Map>
+      {/* Same skeleton as while the code loads, kept until the first full render. */}
+      {!styleLoaded && <MapSkeleton className="absolute inset-0" />}
+    </div>
   );
 }
 
