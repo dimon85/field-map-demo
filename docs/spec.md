@@ -84,6 +84,10 @@ Stack: React Hook Form, Zod, Radix UI (Select, Dialog).
 - AC4: Deleting a field asks for confirmation (Radix Dialog).
 - AC5: Everything works with the keyboard except drawing on the map itself.
 
+Split into PR 9a (form, delete, reset demo data) and PR 9b (boundary editing, AC2–AC3 for geometry).
+
+**Decision (user, 2026-12-11): field details live in a panel on the right of the map.** Tried first: a form under the table (out of view on short screens), then a modal over the left panel (looked mixed up). The user chose a right-hand panel that narrows the map instead of covering it, so the selected field always stays visible; the map re-fits if the field falls out of view. Confirmations open over the panel the action belongs to. Delete uses Radix AlertDialog (focus starts on Cancel).
+
 ### PR 10. README with numbers
 
 - AC1: README shows a screenshot, the live link, and the metrics table from `docs/metrics.md`.

@@ -1,3 +1,4 @@
+import { FieldDetails } from "@/components/field-details";
 import { FieldMapLoader } from "@/components/field-map-loader";
 import { FieldsPanel } from "@/components/fields-panel";
 
@@ -13,6 +14,7 @@ export default function Home() {
         <main className="min-w-0 flex-1">
           <FieldMapLoader />
         </main>
+        <FieldDetails />
       </div>
     </div>
   );
