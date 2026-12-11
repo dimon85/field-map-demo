@@ -1,14 +1,17 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { setWorkerUrl } from "maplibre-gl";
-import { useMemo, useState } from "react";
+import { setWorkerUrl, type ExpressionSpecification } from "maplibre-gl";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Map, {
   AttributionControl,
   Layer,
   NavigationControl,
   Source,
   type MapEvent,
+  type MapLayerMouseEvent,
+  type MapRef,
+  useMap,
 } from "react-map-gl/maplibre";
 import { cropColor, MAP_STYLE } from "@/lib/map/style";
 import { fieldsBounds, toFeatureCollection } from "@/lib/map/field-features";
@@ -17,51 +20,104 @@ import { useFieldsStore } from "@/store/fields-store";
 // See scripts/copy-maplibre-worker.mjs.
 setWorkerUrl(`${process.env.NEXT_PUBLIC_BASE_PATH}/maplibre-gl-worker.mjs`);
 
+const SOURCE_ID = "fields";
+const FILL_LAYER = "fields-fill";
 // Used when the farm has no fields yet.
 const FALLBACK_VIEW = { longitude: 32.0, latitude: 48.3, zoom: 12 };
+
+const isSelected: ExpressionSpecification = ["boolean", ["feature-state", "selected"], false];
+const isHovered: ExpressionSpecification = ["boolean", ["feature-state", "hover"], false];
 
 /** Exposes how many fields are on screen, so e2e tests can wait for a finished render. */
 function markRenderedFields(e: MapEvent) {
   const map = e.target;
   const ids = new Set(
-    map.queryRenderedFeatures({ layers: ["fields-fill"] }).map((f) => f.properties.fieldId),
+    map.queryRenderedFeatures({ layers: [FILL_LAYER] }).map((f) => f.properties.fieldId),
   );
   map.getContainer().dataset.fieldsRendered = String(ids.size);
 }
 
+function fieldIdAt(e: MapLayerMouseEvent): string | null {
+  return (e.features?.[0]?.properties?.fieldId as string | undefined) ?? null;
+}
+
 export default function FieldMap() {
+  const mapRef = useRef<MapRef>(null);
   const fields = useFieldsStore((s) => s.fields);
+  const visibleCrops = useFieldsStore((s) => s.visibleCrops);
+  const selectedId = useFieldsStore((s) => s.selectedId);
+  const selectionSource = useFieldsStore((s) => s.selectionSource);
+  const select = useFieldsStore((s) => s.select);
+  const hover = useFieldsStore((s) => s.hover);
+
   const data = useMemo(() => toFeatureCollection(fields), [fields]);
+  // The filter is a layer expression: toggling a crop does not rebuild the source.
+  const cropFilter = useMemo<ExpressionSpecification>(
+    () => ["in", ["get", "crop"], ["literal", visibleCrops]],
+    [visibleCrops],
+  );
   // Only the first render decides the initial view; later edits must not move the camera.
   const [initialView] = useState(() => {
     const bounds = fieldsBounds(fields);
     return bounds ? { bounds, fitBoundsOptions: { padding: 60 } } : FALLBACK_VIEW;
   });
 
+  // Bring a field picked in the table into view; a click on the map is already in view.
+  useEffect(() => {
+    if (!selectedId || selectionSource !== "table") return;
+    const field = useFieldsStore.getState().fields.find((f) => f.id === selectedId);
+    const bounds = field && fieldsBounds([field]);
+    if (bounds) mapRef.current?.fitBounds(bounds, { padding: 120, maxZoom: 15, duration: 600 });
+  }, [selectedId, selectionSource]);
+
   return (
     <Map
+      ref={mapRef}
       mapStyle={MAP_STYLE}
       initialViewState={initialView}
       attributionControl={false}
+      interactiveLayerIds={[FILL_LAYER]}
+      onLoad={(e) => {
+        // Test hook: lets e2e tests convert coordinates to screen points.
+        Object.assign(window, { __fieldMap: e.target });
+      }}
       onIdle={markRenderedFields}
+      onClick={(e) => select(fieldIdAt(e), "map")}
+      onMouseMove={(e) => {
+        const id = fieldIdAt(e);
+        if (id === useFieldsStore.getState().hoveredId) return;
+        hover(id);
+        // Set the cursor directly: a React prop would re-render the map on every hover change.
+        e.target.getCanvas().style.cursor = id ? "pointer" : "";
+      }}
+      onMouseLeave={() => hover(null)}
       style={{ width: "100%", height: "100%" }}
     >
       <AttributionControl compact={false} />
       <NavigationControl position="top-right" showCompass={false} />
-      <Source id="fields" type="geojson" data={data} promoteId="fieldId">
+      <Source id={SOURCE_ID} type="geojson" data={data} promoteId="fieldId">
         <Layer
-          id="fields-fill"
+          id={FILL_LAYER}
           type="fill"
-          paint={{ "fill-color": cropColor, "fill-opacity": 0.4 }}
+          filter={cropFilter}
+          paint={{
+            "fill-color": cropColor,
+            "fill-opacity": ["case", isSelected, 0.65, isHovered, 0.5, 0.35],
+          }}
         />
         <Layer
           id="fields-outline"
           type="line"
-          paint={{ "line-color": cropColor, "line-width": 2 }}
+          filter={cropFilter}
+          paint={{
+            "line-color": ["case", isSelected, "#ffffff", cropColor],
+            "line-width": ["case", isSelected, 3, 2],
+          }}
         />
         <Layer
           id="fields-label"
           type="symbol"
+          filter={cropFilter}
           layout={{
             "text-field": ["get", "label"],
             "text-font": ["Noto Sans Regular"],
@@ -74,6 +130,32 @@ export default function FieldMap() {
           }}
         />
       </Source>
+      <FeatureStateSync />
     </Map>
   );
+}
+
+/**
+ * Mirrors selection and hover into MapLibre feature-state: the GPU restyles one feature and
+ * nothing is re-uploaded. A separate component, so hover re-renders this and not the whole map.
+ */
+function FeatureStateSync() {
+  const selectedId = useFieldsStore((s) => s.selectedId);
+  const hoveredId = useFieldsStore((s) => s.hoveredId);
+  useFeatureState(selectedId, "selected");
+  useFeatureState(hoveredId, "hover");
+  return null;
+}
+
+function useFeatureState(id: string | null, key: "selected" | "hover") {
+  const { current: mapRef } = useMap();
+  useEffect(() => {
+    const map = mapRef?.getMap();
+    if (!map || !id || !map.getSource(SOURCE_ID)) return;
+    map.setFeatureState({ source: SOURCE_ID, id }, { [key]: true });
+    return () => {
+      // The source is gone if the map unmounted first.
+      if (map.getSource(SOURCE_ID)) map.setFeatureState({ source: SOURCE_ID, id }, { [key]: false });
+    };
+  }, [mapRef, id, key]);
 }
