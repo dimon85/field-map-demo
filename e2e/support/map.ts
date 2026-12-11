@@ -6,6 +6,7 @@ interface TestMap {
   project(p: LngLat): { x: number; y: number };
   getCanvas(): HTMLCanvasElement;
   getCenter(): { lng: number; lat: number };
+  isMoving(): boolean;
   getFeatureState(f: { source: string; id: string }): Record<string, boolean>;
 }
 
@@ -50,4 +51,21 @@ export async function featureState(page: Page, id: string) {
 
 export async function mapCenter(page: Page) {
   return page.evaluate(() => (window as unknown as { __fieldMap: TestMap }).__fieldMap.getCenter());
+}
+
+/** Waits until the camera has stopped and every given point is on screen. */
+export async function waitForInView(page: Page, points: LngLat[]) {
+  await expect
+    .poll(() =>
+      page.evaluate((pts) => {
+        const map = (window as unknown as { __fieldMap: TestMap }).__fieldMap;
+        if (map.isMoving()) return false;
+        const { width, height } = map.getCanvas().getBoundingClientRect();
+        return pts.every((p) => {
+          const { x, y } = map.project(p);
+          return x >= 0 && y >= 0 && x <= width && y <= height;
+        });
+      }, points),
+    )
+    .toBe(true);
 }

@@ -90,6 +90,32 @@ describe("field details panel", () => {
   });
 });
 
+describe("boundary editing panel", () => {
+  it("switches to the boundary editor and back on cancel", async () => {
+    const user = renderPanels();
+    await user.click(screen.getByRole("button", { name: "Edit boundary" }));
+    expect(useFieldsStore.getState().mode).toBe("edit");
+    // Nothing moved yet, so there is nothing to save.
+    expect(screen.getByRole("button", { name: "Save boundary" })).toBeDisabled();
+    expect(screen.getByRole("complementary", { name: "Edit boundary of Ridge" })).toBeInTheDocument();
+    // Drawing a new field is not offered while a boundary is being edited.
+    expect(screen.queryByRole("button", { name: "+ Draw field" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(useFieldsStore.getState().mode).toBe("view");
+    expect(screen.getByRole("complementary", { name: "Field Ridge" })).toBeInTheDocument();
+  });
+
+  it("shows why a boundary cannot be saved", async () => {
+    const user = renderPanels();
+    await user.click(screen.getByRole("button", { name: "Edit boundary" }));
+    act(() => useFieldsStore.getState().updateEditDraft(SEED_FIELDS[0].geometry));
+    await user.click(screen.getByRole("button", { name: "Save boundary" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/overlaps/i);
+    expect(stored()).toEqual(ridge);
+  });
+});
+
 describe("delete and reset", () => {
   it("deletes a field only after confirmation", async () => {
     const user = renderPanels();

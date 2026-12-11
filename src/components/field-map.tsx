@@ -64,10 +64,13 @@ export default function FieldMap() {
 
   const data = useMemo(() => toFeatureCollection(fields), [fields]);
   // The filter is a layer expression: toggling a crop does not rebuild the source.
-  const cropFilter = useMemo<ExpressionSpecification>(
-    () => ["in", ["get", "crop"], ["literal", visibleCrops]],
-    [visibleCrops],
-  );
+  const mode = useFieldsStore((s) => s.mode);
+  // While a boundary is edited, Terra Draw shows the editable copy; hide the saved shape under it.
+  const editingId = mode === "edit" ? selectedId : null;
+  const cropFilter = useMemo<ExpressionSpecification>(() => {
+    const byCrop: ExpressionSpecification = ["in", ["get", "crop"], ["literal", visibleCrops]];
+    return editingId ? ["all", byCrop, ["!=", ["get", "fieldId"], editingId]] : byCrop;
+  }, [visibleCrops, editingId]);
   // Only the first render decides the initial view; later edits must not move the camera.
   const [initialView] = useState(() => {
     const bounds = fieldsBounds(fields);
