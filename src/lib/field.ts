@@ -46,3 +46,20 @@ export const fieldSchema = z.object({
 
 export type FieldPolygon = z.infer<typeof polygonSchema>;
 export type Field = z.infer<typeof fieldSchema>;
+
+/**
+ * The editable part of a field, as the form sees it. Reuses the storage rules for name and crop;
+ * the cadastral number is a text input, where "" means "none".
+ */
+export const fieldFormSchema = z.object({
+  name: fieldSchema.shape.name,
+  crop: fieldSchema.shape.crop,
+  cadastralNumber: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || CADASTRAL_NUMBER.test(v), "Format: 0000000000:00:000:0000")
+    .transform((v) => v || undefined),
+});
+
+export type FieldFormInput = z.input<typeof fieldFormSchema>;
+export type FieldFormValues = z.output<typeof fieldFormSchema>;

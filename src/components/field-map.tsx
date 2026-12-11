@@ -83,6 +83,17 @@ export default function FieldMap() {
         Object.assign(window, { __fieldMap: e.target });
       }}
       onIdle={markRenderedFields}
+      onResize={(e) => {
+        // The details panel narrows the map when a field is selected; keep that field on screen.
+        const { selectedId, fields } = useFieldsStore.getState();
+        const field = fields.find((f) => f.id === selectedId);
+        const bounds = field && fieldsBounds([field]);
+        if (!bounds) return;
+        const view = e.target.getBounds();
+        const inView =
+          view.contains([bounds[0], bounds[1]]) && view.contains([bounds[2], bounds[3]]);
+        if (!inView) e.target.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 400 });
+      }}
       onClick={(e) => {
         // While drawing, clicks belong to Terra Draw; the closing click must not deselect the new field.
         if (useFieldsStore.getState().mode !== "view" || isFinishClick()) return;
