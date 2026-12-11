@@ -39,6 +39,9 @@ export const useFieldsStore = create<FieldsState>()(
     {
       name: STORAGE_KEY,
       version: 1,
+      // Hydrated explicitly after mount (see FieldMapLoader): the static export renders
+      // without localStorage, so automatic hydration would make server and client HTML differ.
+      skipHydration: true,
       storage: createJSONStorage(() => localStorage),
       // Only data is persisted; selection is per session.
       partialize: (s) => ({ fields: s.fields }),
