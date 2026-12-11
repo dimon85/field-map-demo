@@ -12,9 +12,16 @@
     "metrics": "node scripts/metrics.mjs"
   },
   "dependencies": {
+    "@turf/area": "^7.5.1",
+    "@turf/bbox": "^7.5.1",
+    "@turf/helpers": "^7.5.1",
+    "@turf/intersect": "^7.5.1",
+    "@turf/kinks": "^7.5.1",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.5",
