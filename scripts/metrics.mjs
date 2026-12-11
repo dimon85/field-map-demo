@@ -48,7 +48,7 @@ function countBy(items, key) {
 }
 
 // Lockfiles and generated files say nothing about how much there was to review.
-const GENERATED = [/^pnpm-lock\.yaml$/, /^docs\/metrics\.md$/];
+const GENERATED = [/^pnpm-lock\.yaml$/, /^docs\/metrics\.md$/, /^docs\/stress\.md$/];
 
 function reviewedLines(number) {
   const { files } = gh(["pr", "view", String(number), "--json", "files"]);
