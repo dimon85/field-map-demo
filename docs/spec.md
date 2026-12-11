@@ -30,9 +30,27 @@ A field geometry is valid when all of these hold:
 |---|---|
 | The boundary does not cross itself | "The border crosses itself." |
 | Area is at least 0.1 ha | "Too small: {area} ha, minimum is 0.1 ha." |
+| Area is at most 10 000 ha (real fields are a few hundred; bigger is a drawing mistake) | "Too large: {area} ha, maximum is 10000 ha." |
 | It does not overlap another field by more than 1 m² (a shared border is fine) | "Overlaps {name} by {area} ha." |
 
 The rules are plain functions with unit tests; the UI only shows their result.
+
+Field details are unique within the farm (added 2026-12-11 after the user saw two fields named "South-1"):
+
+| Rule | Message |
+|---|---|
+| No other field has the same name, ignoring case and extra spaces | 'A field named "{name}" already exists' |
+| No other field has the same cadastral number; an empty number is never a duplicate | 'Already used by "{name}"' |
+
+Checked when a field is saved, not on load: duplicates stored before this rule stay until one is renamed.
+
+Input limits and clean-up (stored data is parsed with the same schema on load):
+
+| Input | Rule |
+|---|---|
+| Name | Trimmed; inner runs of spaces (non-breaking included) become one space; 1–60 characters; no line breaks or tabs; the input stops at 60 |
+| Cadastral number | Trimmed; blank means none; format 0000000000:00:000:0000; the input stops at 22 characters |
+| Coordinates | Finite numbers, longitude −180…180, latitude −90…90 (catches swapped pairs), closed ring of 4 or more positions, at most 1000 corners |
 
 ## Slices
 
