@@ -103,3 +103,77 @@ describe("UI state", () => {
     expect(Object.keys(stored.state)).toEqual(["fields"]);
   });
 });
+
+describe("drawing", () => {
+  const emptyArea = {
+    type: "Polygon" as const,
+    coordinates: [
+      [
+        [32.014, 48.3064],
+        [32.023, 48.3064],
+        [32.023, 48.3105],
+        [32.014, 48.3105],
+        [32.014, 48.3064],
+      ] as [number, number][],
+    ] as [[number, number][]],
+  };
+  const overlapping = {
+    type: "Polygon" as const,
+    coordinates: [
+      [
+        [32.005, 48.301],
+        [32.009, 48.301],
+        [32.009, 48.304],
+        [32.005, 48.304],
+        [32.005, 48.301],
+      ] as [number, number][],
+    ] as [[number, number][]],
+  };
+
+  it("adds a valid shape as a new selected wheat field and leaves draw mode", () => {
+    const { startDrawing, finishDrawing } = useFieldsStore.getState();
+    startDrawing();
+    expect(useFieldsStore.getState().mode).toBe("draw");
+
+    finishDrawing(emptyArea);
+    const s = useFieldsStore.getState();
+    expect(s.mode).toBe("view");
+    expect(s.fields).toHaveLength(4);
+    expect(s.fields[3]).toMatchObject({ name: "Field 4", crop: "wheat", geometry: emptyArea });
+    expect(s.selectedId).toBe(s.fields[3].id);
+  });
+
+  it("rejects an overlapping shape with the rule's message and keeps drawing", () => {
+    const { startDrawing, finishDrawing } = useFieldsStore.getState();
+    startDrawing();
+    finishDrawing(overlapping);
+    const s = useFieldsStore.getState();
+    expect(s.mode).toBe("draw");
+    expect(s.fields).toHaveLength(3);
+    expect(s.drawErrors).toEqual([expect.stringMatching(/^Overlaps South-1 by/)]);
+  });
+
+  it("makes the new field visible when its crop is filtered out", () => {
+    const { toggleCrop, startDrawing, finishDrawing } = useFieldsStore.getState();
+    toggleCrop("wheat");
+    startDrawing();
+    finishDrawing(emptyArea);
+    expect(useFieldsStore.getState().visibleCrops).toContain("wheat");
+  });
+
+  it("does not reuse an existing name", () => {
+    const { updateField, startDrawing, finishDrawing } = useFieldsStore.getState();
+    updateField(SEED_FIELDS[0].id, { name: "Field 4" });
+    startDrawing();
+    finishDrawing(emptyArea);
+    expect(useFieldsStore.getState().fields.at(-1)?.name).toBe("Field 5");
+  });
+
+  it("cancel clears errors and returns to view mode", () => {
+    const { startDrawing, finishDrawing, cancelDrawing } = useFieldsStore.getState();
+    startDrawing();
+    finishDrawing(overlapping);
+    cancelDrawing();
+    expect(useFieldsStore.getState()).toMatchObject({ mode: "view", drawErrors: [] });
+  });
+});
