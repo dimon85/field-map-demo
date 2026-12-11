@@ -241,3 +241,26 @@ describe("drawing", () => {
     });
   });
 });
+
+describe("when localStorage is full", () => {
+  it("keeps changes in memory, flags it once, and clears the flag after a save that fits", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const { addField, hover } = useFieldsStore.getState();
+
+    expect(() => addField(newField)).not.toThrow();
+    expect(useFieldsStore.getState()).toMatchObject({ storageFull: true });
+    expect(useFieldsStore.getState().fields).toHaveLength(4);
+    // One save for the change, one more for the flag, which then stays the same: no loop.
+    expect(setItem).toHaveBeenCalledTimes(2);
+
+    hover(newField.id);
+    expect(setItem).toHaveBeenCalledTimes(3);
+
+    setItem.mockRestore();
+    useFieldsStore.getState().removeField(newField.id);
+    expect(useFieldsStore.getState().storageFull).toBe(false);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).state.fields).toEqual(SEED_FIELDS);
+  });
+});
