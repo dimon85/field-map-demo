@@ -73,3 +73,33 @@ describe("fields store", () => {
     warn.mockRestore();
   });
 });
+
+describe("UI state", () => {
+  it("remembers where a selection came from", () => {
+    const { select } = useFieldsStore.getState();
+    select(SEED_FIELDS[0].id, "map");
+    expect(useFieldsStore.getState().selectionSource).toBe("map");
+    select(null);
+    expect(useFieldsStore.getState().selectionSource).toBeNull();
+  });
+
+  it("clears the selection when the filter hides the selected field", () => {
+    const { select, toggleCrop } = useFieldsStore.getState();
+    select(SEED_FIELDS[0].id); // wheat
+    toggleCrop("corn");
+    expect(useFieldsStore.getState().selectedId).toBe(SEED_FIELDS[0].id);
+    toggleCrop("wheat");
+    expect(useFieldsStore.getState().selectedId).toBeNull();
+    toggleCrop("wheat");
+    expect(useFieldsStore.getState().visibleCrops).toContain("wheat");
+  });
+
+  it("does not persist selection, hover or filter", () => {
+    const { select, hover, toggleCrop } = useFieldsStore.getState();
+    select(SEED_FIELDS[0].id);
+    hover(SEED_FIELDS[1].id);
+    toggleCrop("soy");
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    expect(Object.keys(stored.state)).toEqual(["fields"]);
+  });
+});
