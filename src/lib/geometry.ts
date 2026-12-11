@@ -5,6 +5,8 @@ import kinks from "@turf/kinks";
 import type { Field, FieldPolygon } from "./field";
 
 export const MIN_AREA_M2 = 1_000; // 0.1 ha
+// Real fields are at most a few hundred hectares; anything this big is a drawing mistake.
+export const MAX_AREA_HA = 10_000;
 // Shared borders are fine; floating-point noise along them is not an overlap.
 const OVERLAP_TOLERANCE_M2 = 1;
 
@@ -15,6 +17,7 @@ export function areaHa(geometry: FieldPolygon): number {
 export type GeometryIssue =
   | { kind: "self-intersection" }
   | { kind: "too-small"; areaHa: number }
+  | { kind: "too-large"; areaHa: number }
   | { kind: "overlap"; fieldId: string; fieldName: string; areaHa: number };
 
 /** Checks a candidate boundary against the spec rules and the other fields. */
@@ -27,6 +30,7 @@ export function validateGeometry(geometry: FieldPolygon, others: Field[]): Geome
   const issues: GeometryIssue[] = [];
   const ha = areaHa(geometry);
   if (ha * 10_000 < MIN_AREA_M2) issues.push({ kind: "too-small", areaHa: ha });
+  if (ha > MAX_AREA_HA) issues.push({ kind: "too-large", areaHa: ha });
 
   for (const other of others) {
     const overlap = intersect(featureCollection([candidate, polygon(other.geometry.coordinates)]));
@@ -50,6 +54,8 @@ export function describeIssue(issue: GeometryIssue): string {
       return "The border crosses itself.";
     case "too-small":
       return `Too small: ${issue.areaHa.toFixed(2)} ha, minimum is ${MIN_AREA_M2 / 10_000} ha.`;
+    case "too-large":
+      return `Too large: ${Math.round(issue.areaHa)} ha, maximum is ${MAX_AREA_HA} ha.`;
     case "overlap":
       return `Overlaps ${issue.fieldName} by ${issue.areaHa.toFixed(2)} ha.`;
   }

@@ -2,9 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type Resolver } from "react-hook-form";
 import {
-  fieldFormSchema,
+  CADASTRAL_NUMBER_LENGTH,
+  fieldFormSchemaFor,
+  NAME_MAX_LENGTH,
   type Field,
   type FieldFormInput,
   type FieldFormValues,
@@ -88,6 +90,11 @@ function FieldPanel({ field }: { field: Field }) {
 
 function FieldForm({ field }: { field: Field }) {
   const updateField = useFieldsStore((s) => s.updateField);
+  // Read the other fields at validation time, so the uniqueness check never uses a stale list.
+  const resolver: Resolver<FieldFormInput, unknown, FieldFormValues> = (values, context, options) => {
+    const others = useFieldsStore.getState().fields.filter((f) => f.id !== field.id);
+    return zodResolver(fieldFormSchemaFor(others))(values, context, options);
+  };
   const {
     register,
     control,
@@ -95,7 +102,7 @@ function FieldForm({ field }: { field: Field }) {
     reset,
     formState: { errors, isDirty },
   } = useForm<FieldFormInput, unknown, FieldFormValues>({
-    resolver: zodResolver(fieldFormSchema),
+    resolver,
     mode: "onBlur",
     defaultValues: {
       name: field.name,
@@ -120,6 +127,7 @@ function FieldForm({ field }: { field: Field }) {
       <FormRow id="field-name" label="Name" error={errors.name?.message}>
         <input
           id="field-name"
+          maxLength={NAME_MAX_LENGTH}
           className={inputClass}
           aria-invalid={Boolean(errors.name)}
           aria-describedby={errors.name ? "field-name-error" : undefined}
@@ -145,6 +153,7 @@ function FieldForm({ field }: { field: Field }) {
         <input
           id="field-cadastral"
           inputMode="numeric"
+          maxLength={CADASTRAL_NUMBER_LENGTH}
           placeholder="0000000000:00:000:0000"
           className={`${inputClass} font-mono`}
           aria-invalid={Boolean(errors.cadastralNumber)}
