@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { generateFields } from "@/lib/generate-fields";
 import { totalAreaHa, visibleFields } from "@/lib/visible-fields";
 import { useFieldsStore } from "@/store/fields-store";
 import { CropFilter } from "./crop-filter";
@@ -8,11 +9,13 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { FieldTable } from "./field-table";
 
 export const FIELDS_PANEL_ID = "fields-panel";
+const TEST_BATCH = 1000;
 
 export function FieldsPanel() {
   const fields = useFieldsStore((s) => s.fields);
   const visibleCrops = useFieldsStore((s) => s.visibleCrops);
   const reset = useFieldsStore((s) => s.reset);
+  const addFields = useFieldsStore((s) => s.addFields);
   const panelOpen = useFieldsStore((s) => s.panelOpen);
   const hydrated = useFieldsStore((s) => s.hydrated);
   const visible = useMemo(() => visibleFields(fields, visibleCrops), [fields, visibleCrops]);
@@ -31,10 +34,18 @@ export function FieldsPanel() {
             {visible.length} of {fields.length} fields · {totalAreaHa(visible).toFixed(1)} ha
           </p>
           <CropFilter />
-          <FieldTable />
+          {/* Only the rows scroll: the summary, filter and buttons below stay in view. */}
+          <div
+            role="region"
+            aria-label="Fields table"
+            tabIndex={0}
+            className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+          >
+            <FieldTable />
+          </div>
         </>
       )}
-      <footer className="mt-auto pt-2">
+      <footer className="mt-auto flex items-center justify-between gap-2 pt-2">
         <ConfirmDialog
           title="Reset demo data?"
           description="Your fields and changes will be replaced by the three demo fields."
@@ -47,6 +58,14 @@ export function FieldsPanel() {
             </button>
           }
         />
+        <button
+          type="button"
+          // Load test: how many fields the map, table and storage handle.
+          onClick={() => addFields(generateFields(TEST_BATCH, useFieldsStore.getState().fields))}
+          className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+        >
+          +{TEST_BATCH} test fields
+        </button>
       </footer>
     </aside>
   );

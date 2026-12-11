@@ -100,8 +100,9 @@ export default function FieldMap() {
         interactiveLayerIds={[FILL_LAYER]}
         onLoad={(e) => {
           setStyleLoaded(true);
-          // Test hook: lets e2e tests convert coordinates to screen points.
-          Object.assign(window, { __fieldMap: e.target });
+          // Test hooks: e2e tests convert coordinates to screen points; the load test
+          // (scripts/stress.mjs) times store updates.
+          Object.assign(window, { __fieldMap: e.target, __fieldsStore: useFieldsStore });
         }}
         onIdle={markRenderedFields}
         onResize={(e) => {

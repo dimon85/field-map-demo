@@ -36,6 +36,8 @@ interface FieldsState {
   hydrated: boolean;
 
   addField(field: Field): void;
+  /** Adds many fields in one update, without geometry checks; for generated test data. */
+  addFields(fields: Field[]): void;
   updateField(id: string, patch: FieldPatch): void;
   removeField(id: string): void;
   select(id: string | null, source?: SelectionSource): void;
@@ -89,6 +91,7 @@ export const useFieldsStore = create<FieldsState>()(
       // Not part of INITIAL_UI: resetting the demo data must not bring the skeleton back.
       hydrated: false,
       addField: (field) => set((s) => ({ fields: [...s.fields, field] })),
+      addFields: (fields) => set((s) => ({ fields: [...s.fields, ...fields] })),
       updateField: (id, patch) =>
         set((s) => ({ fields: s.fields.map((f) => (f.id === id ? { ...f, ...patch } : f)) })),
       removeField: (id) =>

@@ -43,7 +43,9 @@ export function FieldTable() {
 
   return (
     <table className="w-full border-collapse text-sm">
-      <thead>
+      {/* Sticky, so the column headers stay visible while the rows scroll. A shadow, not a
+          border: borders of sticky cells scroll away in a collapsed table. */}
+      <thead className="sticky top-0 z-10 bg-gray-50 shadow-[0_1px_0_var(--color-gray-200)]">
         {table.getHeaderGroups().map((group) => (
           <tr key={group.id} className="border-b border-gray-200">
             {group.headers.map((header) => {
