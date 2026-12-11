@@ -10,7 +10,8 @@
     "check": "next typegen && tsc --noEmit && eslint",
     "test": "vitest run",
     "metrics": "node scripts/metrics.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "stress": "node scripts/stress.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
