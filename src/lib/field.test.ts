@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldSchema } from "./field";
+import { fieldSchema, fieldFormSchemaFor } from "./field";
 import { SEED_FIELDS } from "./seed";
 
 describe("fieldSchema", () => {
@@ -48,5 +48,44 @@ describe("fieldSchema", () => {
   it("trims the name and rejects an empty one", () => {
     expect(fieldSchema.parse({ ...SEED_FIELDS[0], name: "  Ridge  " }).name).toBe("Ridge");
     expect(fieldSchema.safeParse({ ...SEED_FIELDS[0], name: "   " }).success).toBe(false);
+  });
+});
+
+describe("fieldFormSchemaFor", () => {
+  const others = [
+    { name: "South-1", cadastralNumber: "3522586000:02:000:0123" },
+    { name: "Ridge", cadastralNumber: undefined },
+  ];
+  const schema = fieldFormSchemaFor(others);
+  const form = (patch: Partial<{ name: string; cadastralNumber: string }>) => ({
+    name: "North",
+    crop: "wheat",
+    cadastralNumber: "",
+    ...patch,
+  });
+  const messages = (input: unknown) =>
+    schema.safeParse(input).error?.issues.map((i) => i.message) ?? [];
+
+  it("accepts a new name and a new cadastral number", () => {
+    expect(schema.safeParse(form({ cadastralNumber: "3522586000:02:000:0999" })).success).toBe(true);
+  });
+
+  it("rejects a taken name, ignoring case and extra spaces", () => {
+    expect(messages(form({ name: "  south-1 " }))).toEqual(['A field named "South-1" already exists']);
+    expect(messages(form({ name: "South  -1" }))).toEqual([]);
+  });
+
+  it("rejects a cadastral number used by another field, but not an empty one", () => {
+    expect(messages(form({ cadastralNumber: " 3522586000:02:000:0123 " }))).toEqual([
+      'Already used by "South-1"',
+    ]);
+    expect(messages(form({ cadastralNumber: "" }))).toEqual([]);
+  });
+
+  it("reports a taken name and a bad number together", () => {
+    expect(messages(form({ name: "Ridge", cadastralNumber: "123" }))).toEqual([
+      'A field named "Ridge" already exists',
+      "Format: 0000000000:00:000:0000",
+    ]);
   });
 });

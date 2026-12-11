@@ -51,15 +51,38 @@ export type Field = z.infer<typeof fieldSchema>;
  * The editable part of a field, as the form sees it. Reuses the storage rules for name and crop;
  * the cadastral number is a text input, where "" means "none".
  */
-export const fieldFormSchema = z.object({
-  name: fieldSchema.shape.name,
-  crop: fieldSchema.shape.crop,
-  cadastralNumber: z
-    .string()
-    .trim()
-    .refine((v) => v === "" || CADASTRAL_NUMBER.test(v), "Format: 0000000000:00:000:0000")
-    .transform((v) => v || undefined),
-});
+/** Names are compared ignoring case and extra spaces: "south-1 " and "South-1" are the same. */
+export function normalizeName(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+/**
+ * Form schema for editing one field. `others` are the farm's other fields: a name or a
+ * cadastral number may not repeat one of theirs. An empty cadastral number is not a duplicate.
+ */
+export function fieldFormSchemaFor(others: Pick<Field, "name" | "cadastralNumber">[] = []) {
+  const takenNames = new Map(others.map((f) => [normalizeName(f.name), f.name]));
+  const takenNumbers = new Map(
+    others.flatMap((f) => (f.cadastralNumber ? [[f.cadastralNumber, f.name] as const] : [])),
+  );
+  return z.object({
+    name: fieldSchema.shape.name.refine((v) => !takenNames.has(normalizeName(v)), {
+      error: (issue) => `A field named "${takenNames.get(normalizeName(String(issue.input)))}" already exists`,
+    }),
+    crop: fieldSchema.shape.crop,
+    cadastralNumber: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || CADASTRAL_NUMBER.test(v), "Format: 0000000000:00:000:0000")
+      .refine((v) => v === "" || !takenNumbers.has(v), {
+        error: (issue) => `Already used by "${takenNumbers.get(String(issue.input).trim())}"`,
+      })
+      .transform((v) => v || undefined),
+  });
+}
+
+/** The form schema without uniqueness checks, for types and single-field use. */
+export const fieldFormSchema = fieldFormSchemaFor();
 
 export type FieldFormInput = z.input<typeof fieldFormSchema>;
 export type FieldFormValues = z.output<typeof fieldFormSchema>;

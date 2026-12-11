@@ -2,9 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type Resolver } from "react-hook-form";
 import {
-  fieldFormSchema,
+  fieldFormSchemaFor,
   type Field,
   type FieldFormInput,
   type FieldFormValues,
@@ -88,6 +88,11 @@ function FieldPanel({ field }: { field: Field }) {
 
 function FieldForm({ field }: { field: Field }) {
   const updateField = useFieldsStore((s) => s.updateField);
+  // Read the other fields at validation time, so the uniqueness check never uses a stale list.
+  const resolver: Resolver<FieldFormInput, unknown, FieldFormValues> = (values, context, options) => {
+    const others = useFieldsStore.getState().fields.filter((f) => f.id !== field.id);
+    return zodResolver(fieldFormSchemaFor(others))(values, context, options);
+  };
   const {
     register,
     control,
@@ -95,7 +100,7 @@ function FieldForm({ field }: { field: Field }) {
     reset,
     formState: { errors, isDirty },
   } = useForm<FieldFormInput, unknown, FieldFormValues>({
-    resolver: zodResolver(fieldFormSchema),
+    resolver,
     mode: "onBlur",
     defaultValues: {
       name: field.name,

@@ -71,6 +71,30 @@ describe("field details panel", () => {
     expect(stored()).toEqual(ridge);
   });
 
+  it("refuses a name another field already has", async () => {
+    const user = renderPanels();
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "south-1");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText('A field named "South-1" already exists')).toBeInTheDocument();
+    expect(stored()).toEqual(ridge);
+  });
+
+  it("refuses a cadastral number another field already has", async () => {
+    act(() =>
+      useFieldsStore
+        .getState()
+        .updateField(SEED_FIELDS[0].id, { cadastralNumber: "3522586000:02:000:0123" }),
+    );
+    const user = renderPanels();
+    await user.type(screen.getByLabelText(/Cadastral number/), "3522586000:02:000:0123");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText('Already used by "South-1"')).toBeInTheDocument();
+    expect(stored()).toEqual(ridge);
+  });
+
   it("discards unsaved changes", async () => {
     const user = renderPanels();
     await user.type(screen.getByLabelText("Name"), " 2");
