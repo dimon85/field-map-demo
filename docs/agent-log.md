@@ -33,3 +33,4 @@ Before this repository, the agent built the whole demo in one go (about 20–25 
 | 2026-12-11 | 6 | 4 | agent-review | data | low | Seed fields "North-1/2" lie south of "Ridge" (seen on the first screenshot) | Renamed to "South-1/2" |
 | 2026-12-11 | 6 | 5 | agent-review | config | low | ESLint linted the copied MapLibre worker (hundreds of warnings) | Ignored in `eslint.config.mjs` |
 | 2026-12-11 | 6 | 6 | agent-review | process | low | First commit order had a test using the new seed names before the rename commit, so that commit alone would fail | Reordered: rename first; ran tests on every commit |
+| 2026-12-11 | 6 | 7 | ci | config | high | Vitest also collected the Playwright spec in `e2e/` and failed. It failed locally too, but the agent filtered test output to the "Tests" line and missed "Test Files 1 failed" | Vitest `include` limited to `src/`; rule added: judge test runs by exit code, never by filtered output |
