@@ -1,5 +1,6 @@
-import type { Feature, FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection, Point } from "geojson";
 import bbox from "@turf/bbox";
+import polylabel from "polylabel";
 import type { Crop, Field, FieldPolygon } from "@/lib/field";
 import { areaHa } from "@/lib/geometry";
 
@@ -27,6 +28,29 @@ export function toFeatureCollection(
         },
       }),
     ),
+  };
+}
+
+/** Label position precision, in degrees: about 1 m. polylabel's default (1.0) is ~70 km. */
+const LABEL_PRECISION_DEGREES = 1e-5;
+
+/**
+ * One label point per field. A symbol layer on the polygons themselves places a label in every
+ * map tile the field crosses, so a field could show its name twice. polylabel finds the point
+ * inside the shape farthest from its edges, which also suits L-shaped and concave fields.
+ */
+export function toLabelPoints(fields: Field[]): FeatureCollection<Point, FieldFeatureProps> {
+  const polygons = toFeatureCollection(fields);
+  return {
+    type: "FeatureCollection",
+    features: polygons.features.map((f) => ({
+      type: "Feature",
+      geometry: {
+        type: "Point",
+        coordinates: [...polylabel(f.geometry.coordinates, LABEL_PRECISION_DEGREES)],
+      },
+      properties: f.properties,
+    })),
   };
 }
 
