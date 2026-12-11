@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SEED_FIELDS } from "@/lib/seed";
@@ -87,5 +87,36 @@ describe("field details panel", () => {
     await user.clear(screen.getByLabelText(/Cadastral number/));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(stored()?.cadastralNumber).toBeUndefined();
+  });
+});
+
+describe("delete and reset", () => {
+  it("deletes a field only after confirmation", async () => {
+    const user = renderPanels();
+
+    await user.click(screen.getByRole("button", { name: "Delete field" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete Ridge?" });
+    // Cancel has focus first, so Enter does not delete by accident.
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(stored()).toBeDefined();
+
+    await user.click(screen.getByRole("button", { name: "Delete field" }));
+    // The panel button and the dialog action share a name; click the one in the dialog.
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete field" }),
+    );
+    expect(stored()).toBeUndefined();
+    expect(screen.queryByRole("complementary", { name: /^Field / })).not.toBeInTheDocument();
+  });
+
+  it("resets to the demo fields after confirmation", async () => {
+    act(() => useFieldsStore.getState().removeField(SEED_FIELDS[0].id));
+    const user = renderPanels();
+
+    await user.click(screen.getByRole("button", { name: "Reset demo data" }));
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(useFieldsStore.getState().fields).toEqual(SEED_FIELDS);
   });
 });

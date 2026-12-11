@@ -11,6 +11,7 @@ import {
 } from "@/lib/field";
 import { areaHa } from "@/lib/geometry";
 import { useFieldsStore } from "@/store/fields-store";
+import { ConfirmDialog } from "./confirm-dialog";
 import { CropSelect } from "./crop-select";
 
 const inputClass =
@@ -29,6 +30,7 @@ export function FieldDetails() {
 
 function FieldPanel({ field }: { field: Field }) {
   const select = useFieldsStore((s) => s.select);
+  const removeField = useFieldsStore((s) => s.removeField);
 
   return (
     <aside
@@ -52,6 +54,23 @@ function FieldPanel({ field }: { field: Field }) {
 
       <FieldForm field={field} />
 
+      <div className="mt-auto border-t border-gray-200 pt-4">
+        <ConfirmDialog
+          side="right"
+          title={`Delete ${field.name}?`}
+          description="The field and its boundary will be removed. This cannot be undone."
+          confirmLabel="Delete field"
+          onConfirm={() => removeField(field.id)}
+          trigger={
+            <button
+              type="button"
+              className="w-full rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
+            >
+              Delete field
+            </button>
+          }
+        />
+      </div>
     </aside>
   );
 }
