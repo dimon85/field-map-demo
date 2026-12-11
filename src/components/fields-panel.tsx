@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { totalAreaHa, visibleFields } from "@/lib/visible-fields";
 import { useFieldsStore } from "@/store/fields-store";
 import { CropFilter } from "./crop-filter";
+import { DrawPanel } from "./draw-panel";
 import { FieldTable } from "./field-table";
 
 export function FieldsPanel() {
@@ -16,6 +17,7 @@ export function FieldsPanel() {
       <p className="text-sm text-gray-600" aria-live="polite">
         {visible.length} of {fields.length} fields · {totalAreaHa(visible).toFixed(1)} ha
       </p>
+      <DrawPanel />
       <CropFilter />
       <FieldTable />
     </aside>

@@ -16,6 +16,7 @@ import Map, {
 import { cropColor, MAP_STYLE } from "@/lib/map/style";
 import { fieldsBounds, toFeatureCollection } from "@/lib/map/field-features";
 import { useFieldsStore } from "@/store/fields-store";
+import { DrawControl, isFinishClick } from "./draw-control";
 
 // See scripts/copy-maplibre-worker.mjs.
 setWorkerUrl(`${process.env.NEXT_PUBLIC_BASE_PATH}/maplibre-gl-worker.mjs`);
@@ -82,8 +83,13 @@ export default function FieldMap() {
         Object.assign(window, { __fieldMap: e.target });
       }}
       onIdle={markRenderedFields}
-      onClick={(e) => select(fieldIdAt(e), "map")}
+      onClick={(e) => {
+        // While drawing, clicks belong to Terra Draw; the closing click must not deselect the new field.
+        if (useFieldsStore.getState().mode !== "view" || isFinishClick()) return;
+        select(fieldIdAt(e), "map");
+      }}
       onMouseMove={(e) => {
+        if (useFieldsStore.getState().mode !== "view") return;
         const id = fieldIdAt(e);
         if (id === useFieldsStore.getState().hoveredId) return;
         hover(id);
@@ -131,6 +137,7 @@ export default function FieldMap() {
         />
       </Source>
       <FeatureStateSync />
+      <DrawControl />
     </Map>
   );
 }
