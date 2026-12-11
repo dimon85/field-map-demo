@@ -8,7 +8,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { CROP_COLORS, type Field } from "@/lib/field";
 import { areaHa } from "@/lib/geometry";
 import { visibleFields } from "@/lib/visible-fields";
@@ -32,10 +32,6 @@ const SORT_LABEL = { asc: "ascending", desc: "descending" } as const;
 export function FieldTable() {
   const fields = useFieldsStore((s) => s.fields);
   const visibleCrops = useFieldsStore((s) => s.visibleCrops);
-  const selectedId = useFieldsStore((s) => s.selectedId);
-  const hoveredId = useFieldsStore((s) => s.hoveredId);
-  const select = useFieldsStore((s) => s.select);
-  const hover = useFieldsStore((s) => s.hover);
 
   // A new array on every render would rebuild the row models each time.
   const data = useMemo(() => visibleFields(fields, visibleCrops), [fields, visibleCrops]);
@@ -74,45 +70,9 @@ export function FieldTable() {
         ))}
       </thead>
       <tbody>
-        {table.getRowModel().rows.map((row) => {
-          const field = row.original;
-          const selected = field.id === selectedId;
-          return (
-            <tr
-              key={row.id}
-              onClick={() => select(field.id, "table")}
-              onMouseEnter={() => hover(field.id)}
-              onMouseLeave={() => hover(null)}
-              className={`cursor-pointer border-b border-gray-100 ${
-                selected ? "bg-blue-100" : field.id === hoveredId ? "bg-gray-100" : ""
-              }`}
-            >
-              <td className="px-1 py-1.5">
-                {/* The button makes rows reachable by keyboard; the row click is a mouse shortcut. */}
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  className="rounded text-left focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-                  onFocus={() => hover(field.id)}
-                  onBlur={() => hover(null)}
-                >
-                  {field.name}
-                </button>
-              </td>
-              <td className="px-1 py-1.5">
-                <span
-                  aria-hidden
-                  className="mr-1.5 inline-block size-2.5 rounded-sm"
-                  style={{ background: CROP_COLORS[field.crop] }}
-                />
-                {field.crop}
-              </td>
-              <td className="px-1 py-1.5 text-right tabular-nums">
-                {areaHa(field.geometry).toFixed(1)}
-              </td>
-            </tr>
-          );
-        })}
+        {table.getRowModel().rows.map((row) => (
+          <FieldRow key={row.id} field={row.original} />
+        ))}
         {data.length === 0 && (
           <tr>
             <td colSpan={3} className="px-1 py-3 text-gray-500">
@@ -126,3 +86,47 @@ export function FieldTable() {
     </table>
   );
 }
+
+/**
+ * One row. It reads only its own hover and selection, and memo skips it while its field is the
+ * same object: hovering re-renders the two rows involved, not the whole table.
+ */
+const FieldRow = memo(function FieldRow({ field }: { field: Field }) {
+  const selected = useFieldsStore((s) => s.selectedId === field.id);
+  const hovered = useFieldsStore((s) => s.hoveredId === field.id);
+  const select = useFieldsStore((s) => s.select);
+  const hover = useFieldsStore((s) => s.hover);
+
+  return (
+    <tr
+      onClick={() => select(field.id, "table")}
+      onMouseEnter={() => hover(field.id)}
+      onMouseLeave={() => hover(null)}
+      className={`cursor-pointer border-b border-gray-100 ${
+        selected ? "bg-blue-100" : hovered ? "bg-gray-100" : ""
+      }`}
+    >
+      <td className="px-1 py-1.5">
+        {/* The button makes rows reachable by keyboard; the row click is a mouse shortcut. */}
+        <button
+          type="button"
+          aria-pressed={selected}
+          className="rounded text-left focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+          onFocus={() => hover(field.id)}
+          onBlur={() => hover(null)}
+        >
+          {field.name}
+        </button>
+      </td>
+      <td className="px-1 py-1.5">
+        <span
+          aria-hidden
+          className="mr-1.5 inline-block size-2.5 rounded-sm"
+          style={{ background: CROP_COLORS[field.crop] }}
+        />
+        {field.crop}
+      </td>
+      <td className="px-1 py-1.5 text-right tabular-nums">{areaHa(field.geometry).toFixed(1)}</td>
+    </tr>
+  );
+});
