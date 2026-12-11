@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForFields } from "./support/map";
 
 test("shows the farm's fields on the map with attribution", async ({ page }) => {
   const errors: string[] = [];
@@ -21,4 +22,15 @@ test("shows the farm's fields on the map with attribution", async ({ page }) => 
   await expect(page.getByText("Imagery © Esri")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/map.png" });
   expect(errors).toEqual([]);
+});
+
+test("hiding the fields panel gives the map the room", async ({ page }) => {
+  await page.goto("./");
+  await waitForFields(page, 3);
+  const mapWidth = () => page.locator(".maplibregl-canvas").evaluate((c) => c.clientWidth);
+  const before = await mapWidth();
+
+  await page.getByRole("button", { name: "Hide fields panel" }).click();
+  await expect(page.getByRole("complementary", { name: "Fields" })).toBeHidden();
+  await expect.poll(mapWidth).toBeGreaterThan(before);
 });

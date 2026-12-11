@@ -30,6 +30,8 @@ interface FieldsState {
   editDraft: FieldPolygon | null;
   /** Why the edited boundary could not be saved; empty when there is nothing to show. */
   editErrors: string[];
+  /** Whether the left panel (filter and table) is shown; hidden gives the map the room. */
+  panelOpen: boolean;
 
   addField(field: Field): void;
   updateField(id: string, patch: FieldPatch): void;
@@ -37,6 +39,7 @@ interface FieldsState {
   select(id: string | null, source?: SelectionSource): void;
   hover(id: string | null): void;
   toggleCrop(crop: Crop): void;
+  togglePanel(): void;
   startDrawing(): void;
   cancelDrawing(): void;
   /** Validates a closed shape: adds and selects it as a new field, or keeps drawing with errors. */
@@ -59,6 +62,7 @@ const INITIAL_UI = {
   drawErrors: [],
   editDraft: null,
   editErrors: [],
+  panelOpen: true,
 } satisfies Partial<FieldsState>;
 
 const VIEW_MODE = { mode: "view", editDraft: null, editErrors: [] } satisfies Partial<FieldsState>;
@@ -97,6 +101,7 @@ export const useFieldsStore = create<FieldsState>()(
           ...(s.mode === "edit" && id !== s.selectedId ? VIEW_MODE : {}),
         })),
       hover: (id) => set({ hoveredId: id }),
+      togglePanel: () => set((s) => ({ panelOpen: !s.panelOpen })),
       toggleCrop: (crop) =>
         set((s) => {
           const visibleCrops = s.visibleCrops.includes(crop)

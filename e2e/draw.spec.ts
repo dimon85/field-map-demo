@@ -26,7 +26,7 @@ const drawError = (page: Page) => page.getByRole("alert").filter({ hasText: /\S/
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
   await waitForFields(page, 3);
-  await page.getByRole("button", { name: "+ Draw field" }).click();
+  await page.getByRole("button", { name: "+ Add field" }).click();
 });
 
 test("draws a valid field, which becomes selected", async ({ page }) => {
@@ -35,7 +35,7 @@ test("draws a valid field, which becomes selected", async ({ page }) => {
   await expect(rows(page)).toHaveCount(4);
   const newRow = page.getByRole("button", { name: "Field 4" });
   await expect(newRow).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "+ Draw field" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Add field" })).toBeVisible();
   await waitForFields(page, 4);
   await page.screenshot({ path: "e2e/screenshots/drawn.png" });
 });
@@ -60,6 +60,6 @@ test("Esc cancels drawing and clicks do not select fields meanwhile", async ({ p
   });
 
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "+ Draw field" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "+ Add field" })).toBeVisible();
   await expect(rows(page)).toHaveCount(3);
 });

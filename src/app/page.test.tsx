@@ -5,6 +5,6 @@ import Home from "./page";
 describe("Home", () => {
   it("renders the page heading", () => {
     render(<Home />);
-    expect(screen.getByRole("heading", { name: "Field map demo" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Field map" })).toBeInTheDocument();
   });
 });

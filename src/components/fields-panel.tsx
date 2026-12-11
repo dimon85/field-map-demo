@@ -5,21 +5,26 @@ import { totalAreaHa, visibleFields } from "@/lib/visible-fields";
 import { useFieldsStore } from "@/store/fields-store";
 import { CropFilter } from "./crop-filter";
 import { ConfirmDialog } from "./confirm-dialog";
-import { DrawPanel } from "./draw-panel";
 import { FieldTable } from "./field-table";
+
+export const FIELDS_PANEL_ID = "fields-panel";
 
 export function FieldsPanel() {
   const fields = useFieldsStore((s) => s.fields);
   const visibleCrops = useFieldsStore((s) => s.visibleCrops);
   const reset = useFieldsStore((s) => s.reset);
+  const panelOpen = useFieldsStore((s) => s.panelOpen);
   const visible = useMemo(() => visibleFields(fields, visibleCrops), [fields, visibleCrops]);
 
+  if (!panelOpen) return null;
   return (
-    <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-r border-gray-200 bg-gray-50 p-4">
+    <aside
+      id={FIELDS_PANEL_ID}
+      aria-label="Fields"
+      className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-r border-gray-200 bg-gray-50 p-4">
       <p className="text-sm text-gray-600" aria-live="polite">
         {visible.length} of {fields.length} fields · {totalAreaHa(visible).toFixed(1)} ha
       </p>
-      <DrawPanel />
       <CropFilter />
       <FieldTable />
       <footer className="mt-auto pt-2">
@@ -39,3 +44,4 @@ export function FieldsPanel() {
     </aside>
   );
 }
+

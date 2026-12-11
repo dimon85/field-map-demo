@@ -21,7 +21,7 @@ test("the map starts without errors when animation frames are delayed", async ({
   await page.goto("./");
   await waitForFields(page, 3);
   // Drawing works once the map is ready.
-  await page.getByRole("button", { name: "+ Draw field" }).click();
+  await page.getByRole("button", { name: "+ Add field" }).click();
   await expect(page.getByRole("button", { name: "Cancel drawing" })).toBeVisible();
   expect(errors).toEqual([]);
 });

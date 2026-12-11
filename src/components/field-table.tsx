@@ -114,7 +114,9 @@ export function FieldTable() {
         {data.length === 0 && (
           <tr>
             <td colSpan={3} className="px-1 py-3 text-gray-500">
-              No fields match the filter.
+              {fields.length === 0
+                ? "No fields yet. Use “Add field” to draw the first one."
+                : "No fields match the filter."}
             </td>
           </tr>
         )}
