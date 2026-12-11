@@ -13,10 +13,10 @@ Each step adds test fields with the "+1000 test fields" button, then measures:
 
 | Fields | Add 1000: handler, ms | to paint, ms | map source, ms | Store update, ms | Hover a row, ms | Validate, ms | Reload, ms | Storage, MB | JS heap, MB | Table rows |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1,003 | 2 | 68 | 69 | 0.1 | 15 | 11 | 777 | 0.3 | 55 | 1,003 |
-| 2,003 | 8 | 77 | 77 | 0.2 | 22 | 15 | 1,011 | 0.5 | 94 | 2,003 |
-| 5,003 | 26 | 192 | 192 | 0.3 | 42 | 33 | 1,005 | 1.4 | 133 | 5,003 |
-| 10,003 | 53 | 357 | 358 | 0.9 | 86 | 67 | 1,384 | 2.7 | 313 | 10,003 |
-| 20,003 | 114 | 802 | 802 | 2.8 | 119 | 128 | – | 5.2 | 622 | 20,003 |
+| 1,003 | 2 | 43 | 43 | 0.0 | 17 | 10 | 827 | 0.3 | 38 | 27 |
+| 2,003 | 8 | 51 | 52 | 0.0 | 22 | 14 | 934 | 0.5 | 50 | 27 |
+| 5,003 | 25 | 139 | 139 | 0.0 | 42 | 33 | 1,096 | 1.4 | 96 | 27 |
+| 10,003 | 52 | 267 | 267 | 0.1 | 83 | 64 | 1,482 | 2.7 | 107 | 27 |
+| 20,003 | 106 | 663 | 663 | 0.1 | 114 | 124 | – | 5.2 | 471 | 25 |
 
 **localStorage full from 20,003 fields:** the app keeps working in memory and shows the warning (seen at the last step).

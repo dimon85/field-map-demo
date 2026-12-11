@@ -120,12 +120,12 @@ for (const target of CHECKPOINTS) {
   // Once storage is full, a reload would drop the unsaved fields: skip it.
   let reload = null;
   if (fullAt == null) {
+    const count = await fieldCount();
     const t0 = Date.now();
     await page.reload();
     await waitReady();
-    await page.waitForFunction((n) => document.querySelectorAll("tbody tr").length >= n, target, {
-      timeout: 120_000,
-    });
+    // The table is virtualised: wait for the summary, not for a row per field.
+    await page.getByText(`${count} of ${count} fields`).waitFor({ timeout: 120_000 });
     reload = Date.now() - t0;
   }
   const row = {
