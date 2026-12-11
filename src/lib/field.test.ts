@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldSchema, fieldFormSchemaFor } from "./field";
+import { fieldFormSchemaFor, fieldSchema, MAX_CORNERS, NAME_MAX_LENGTH } from "./field";
 import { SEED_FIELDS } from "./seed";
 
 describe("fieldSchema", () => {
@@ -87,5 +87,83 @@ describe("fieldFormSchemaFor", () => {
       'A field named "Ridge" already exists',
       "Format: 0000000000:00:000:0000",
     ]);
+  });
+});
+
+describe("edge cases", () => {
+  const withName = (name: string) => fieldSchema.safeParse({ ...SEED_FIELDS[0], name });
+  const firstMessage = (r: { error?: { issues: { message: string }[] } }) => r.error?.issues[0].message;
+
+  it("accepts a name of exactly the maximum length and rejects one character more", () => {
+    expect(withName("a".repeat(NAME_MAX_LENGTH)).success).toBe(true);
+    expect(firstMessage(withName("a".repeat(NAME_MAX_LENGTH + 1)))).toBe(
+      "Name is too long (max 60 characters)",
+    );
+    expect(withName("a".repeat(300)).success).toBe(false);
+  });
+
+  it("trims a name and squeezes inner spaces, non-breaking ones included", () => {
+    const parse = (name: string) => fieldSchema.parse({ ...SEED_FIELDS[0], name }).name;
+    expect(parse("  North   field  ")).toBe("North field");
+    expect(parse("North\u00a0\u00a0field\u00a0")).toBe("North field");
+  });
+
+  it("accepts Ukrainian letters, digits and emoji in a name", () => {
+    expect(withName("Поле №1 біля ставка 🌾").success).toBe(true);
+  });
+
+  it("rejects line breaks and tabs inside a name, but trims them at the ends", () => {
+    expect(firstMessage(withName("North\nfield"))).toBe("Name cannot contain line breaks or tabs");
+    expect(firstMessage(withName("North\tfield"))).toBe("Name cannot contain line breaks or tabs");
+    expect(fieldSchema.parse({ ...SEED_FIELDS[0], name: "North field\n" }).name).toBe("North field");
+  });
+
+  it("rejects a 300-character or blank stored cadastral number", () => {
+    for (const cadastralNumber of ["1".repeat(300), "   "]) {
+      expect(fieldSchema.safeParse({ ...SEED_FIELDS[0], cadastralNumber }).success).toBe(false);
+    }
+  });
+
+  it("treats a blank cadastral number in the form as none", () => {
+    const parsed = fieldFormSchemaFor().parse({ name: "North", crop: "wheat", cadastralNumber: "   " });
+    expect(parsed.cadastralNumber).toBeUndefined();
+  });
+
+  const ringOf = (positions: number[][]) => ({
+    ...SEED_FIELDS[0],
+    geometry: { type: "Polygon", coordinates: [positions] },
+  });
+  const square = [
+    [32, 48],
+    [32.01, 48],
+    [32.01, 48.01],
+    [32, 48.01],
+    [32, 48],
+  ];
+
+  it.each([
+    ["NaN", Number.NaN],
+    ["Infinity", Number.POSITIVE_INFINITY],
+    ["longitude beyond 180", 180.5],
+  ])("rejects a coordinate that is %s", (_label, bad) => {
+    const positions = square.map((p) => [...p]);
+    positions[1][0] = bad;
+    expect(fieldSchema.safeParse(ringOf(positions)).success).toBe(false);
+  });
+
+  it("rejects a ring with fewer than 4 positions", () => {
+    expect(fieldSchema.safeParse(ringOf([[32, 48], [32.01, 48], [32, 48]])).success).toBe(false);
+  });
+
+  it(`accepts ${MAX_CORNERS} corners and rejects more`, () => {
+    const circle = (corners: number) => {
+      const ring = Array.from({ length: corners }, (_, i) => {
+        const a = (2 * Math.PI * i) / corners;
+        return [32 + 0.01 * Math.cos(a), 48 + 0.01 * Math.sin(a)];
+      });
+      return [...ring, ring[0]];
+    };
+    expect(fieldSchema.safeParse(ringOf(circle(MAX_CORNERS))).success).toBe(true);
+    expect(fieldSchema.safeParse(ringOf(circle(MAX_CORNERS + 1))).success).toBe(false);
   });
 });

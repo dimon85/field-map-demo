@@ -4,7 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactNode } from "react";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import {
+  CADASTRAL_NUMBER_LENGTH,
   fieldFormSchemaFor,
+  NAME_MAX_LENGTH,
   type Field,
   type FieldFormInput,
   type FieldFormValues,
@@ -125,6 +127,7 @@ function FieldForm({ field }: { field: Field }) {
       <FormRow id="field-name" label="Name" error={errors.name?.message}>
         <input
           id="field-name"
+          maxLength={NAME_MAX_LENGTH}
           className={inputClass}
           aria-invalid={Boolean(errors.name)}
           aria-describedby={errors.name ? "field-name-error" : undefined}
@@ -150,6 +153,7 @@ function FieldForm({ field }: { field: Field }) {
         <input
           id="field-cadastral"
           inputMode="numeric"
+          maxLength={CADASTRAL_NUMBER_LENGTH}
           placeholder="0000000000:00:000:0000"
           className={`${inputClass} font-mono`}
           aria-invalid={Boolean(errors.cadastralNumber)}

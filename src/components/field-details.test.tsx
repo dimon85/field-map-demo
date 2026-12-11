@@ -43,7 +43,7 @@ describe("field details panel", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
     await user.clear(screen.getByLabelText("Name"));
-    await user.type(screen.getByLabelText("Name"), "  Ridge East ");
+    await user.type(screen.getByLabelText("Name"), "  Ridge   East ");
     await user.click(screen.getByRole("combobox", { name: "Crop" }));
     await user.click(await screen.findByRole("option", { name: "soy" }));
     await user.type(screen.getByLabelText(/Cadastral number/), "3522586000:02:000:0123");
@@ -93,6 +93,15 @@ describe("field details panel", () => {
 
     expect(await screen.findByText('Already used by "South-1"')).toBeInTheDocument();
     expect(stored()).toEqual(ridge);
+  });
+
+  it("stops typing at the maximum name and cadastral number length", async () => {
+    const user = renderPanels();
+    await user.clear(screen.getByLabelText("Name"));
+    await user.type(screen.getByLabelText("Name"), "x".repeat(70));
+    expect(screen.getByLabelText("Name")).toHaveValue("x".repeat(60));
+    await user.type(screen.getByLabelText(/Cadastral number/), "1".repeat(30));
+    expect(screen.getByLabelText(/Cadastral number/)).toHaveValue("1".repeat(22));
   });
 
   it("discards unsaved changes", async () => {
