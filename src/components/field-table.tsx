@@ -8,7 +8,8 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { memo, useMemo } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { memo, useMemo, useRef } from "react";
 import { CROP_COLORS, type Field } from "@/lib/field";
 import { areaHa } from "@/lib/geometry";
 import { visibleFields } from "@/lib/visible-fields";
@@ -29,6 +30,11 @@ const columns = helper.columns([
 
 const SORT_LABEL = { asc: "ascending", desc: "descending" } as const;
 
+/** One line of text with padding and border; rows with a wrapped name are measured. */
+const ROW_HEIGHT_ESTIMATE = 33;
+/** Rows rendered beyond each edge of the view, so fast scrolling does not show gaps. */
+const OVERSCAN = 10;
+
 export function FieldTable() {
   const fields = useFieldsStore((s) => s.fields);
   const visibleCrops = useFieldsStore((s) => s.visibleCrops);
@@ -36,8 +42,33 @@ export function FieldTable() {
   // A new array on every render would rebuild the row models each time.
   const data = useMemo(() => visibleFields(fields, visibleCrops), [fields, visibleCrops]);
   const table = useTable({ features, columns, data, getRowId: (f) => f.id });
+  const rows = table.getRowModel().rows;
+
+  // Only the rows in view (plus overscan) are in the DOM; spacer rows keep the scroll height.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // React Compiler is not enabled here, and FieldRow only receives measureElement, which is created
+  // once per virtualizer, so the memoised rows never hold a stale function.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT_ESTIMATE,
+    overscan: OVERSCAN,
+    getItemKey: (index) => rows[index].id,
+  });
+  const items = virtualizer.getVirtualItems();
+  const spaceBefore = items[0]?.start ?? 0;
+  const spaceAfter = items.length > 0 ? virtualizer.getTotalSize() - items[items.length - 1].end : 0;
 
   return (
+    // Only the rows scroll: the summary, filter and buttons around the table stay in view.
+    <div
+      ref={scrollRef}
+      role="region"
+      aria-label="Fields table"
+      tabIndex={0}
+      className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+    >
     <table className="w-full border-collapse text-sm">
       {/* Sticky, so the column headers stay visible while the rows scroll. A shadow, not a
           border: borders of sticky cells scroll away in a collapsed table. */}
@@ -70,9 +101,16 @@ export function FieldTable() {
         ))}
       </thead>
       <tbody>
-        {table.getRowModel().rows.map((row) => (
-          <FieldRow key={row.id} field={row.original} />
+        {spaceBefore > 0 && <Spacer height={spaceBefore} />}
+        {items.map((item) => (
+          <FieldRow
+            key={item.key}
+            field={rows[item.index].original}
+            index={item.index}
+            measureRef={virtualizer.measureElement}
+          />
         ))}
+        {spaceAfter > 0 && <Spacer height={spaceAfter} />}
         {data.length === 0 && (
           <tr>
             <td colSpan={3} className="px-1 py-3 text-gray-500">
@@ -84,6 +122,15 @@ export function FieldTable() {
         )}
       </tbody>
     </table>
+    </div>
+  );
+}
+
+function Spacer({ height }: { height: number }) {
+  return (
+    <tr aria-hidden style={{ height }}>
+      <td colSpan={3} className="p-0" />
+    </tr>
   );
 }
 
@@ -91,7 +138,15 @@ export function FieldTable() {
  * One row. It reads only its own hover and selection, and memo skips it while its field is the
  * same object: hovering re-renders the two rows involved, not the whole table.
  */
-const FieldRow = memo(function FieldRow({ field }: { field: Field }) {
+const FieldRow = memo(function FieldRow({
+  field,
+  index,
+  measureRef,
+}: {
+  field: Field;
+  index: number;
+  measureRef: (row: HTMLTableRowElement | null) => void;
+}) {
   const selected = useFieldsStore((s) => s.selectedId === field.id);
   const hovered = useFieldsStore((s) => s.hoveredId === field.id);
   const select = useFieldsStore((s) => s.select);
@@ -99,6 +154,8 @@ const FieldRow = memo(function FieldRow({ field }: { field: Field }) {
 
   return (
     <tr
+      ref={measureRef}
+      data-index={index}
       onClick={() => select(field.id, "table")}
       onMouseEnter={() => hover(field.id)}
       onMouseLeave={() => hover(null)}

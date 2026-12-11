@@ -34,15 +34,7 @@ export function FieldsPanel() {
             {visible.length} of {fields.length} fields · {totalAreaHa(visible).toFixed(1)} ha
           </p>
           <CropFilter />
-          {/* Only the rows scroll: the summary, filter and buttons below stay in view. */}
-          <div
-            role="region"
-            aria-label="Fields table"
-            tabIndex={0}
-            className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
-          >
-            <FieldTable />
-          </div>
+          <FieldTable />
         </>
       )}
       <footer className="mt-auto flex items-center justify-between gap-2 pt-2">

@@ -39,7 +39,7 @@ test("with many fields only the table scrolls; the panel buttons stay in view", 
   await page.goto("./");
   await waitForFields(page, 3);
   await page.getByRole("button", { name: "+1000 test fields" }).click();
-  await expect(page.locator("tbody tr")).toHaveCount(1003);
+  await expect(page.getByText("1003 of 1003 fields")).toBeVisible();
 
   const table = page.getByRole("region", { name: "Fields table" });
   const scrolls = await table.evaluate((el) => el.scrollHeight > el.clientHeight);
@@ -47,4 +47,22 @@ test("with many fields only the table scrolls; the panel buttons stay in view", 
   // Both buttons are reachable without scrolling the panel.
   await expect(page.getByRole("button", { name: "+1000 test fields" })).toBeInViewport();
   await expect(page.getByRole("button", { name: "Reset demo data" })).toBeInViewport();
+});
+
+test("the table renders only the rows in view and the rest on scroll", async ({ page }) => {
+  await page.goto("./");
+  await waitForFields(page, 3);
+  await page.getByRole("button", { name: "+1000 test fields" }).click();
+  await expect(page.getByText("1003 of 1003 fields")).toBeVisible();
+
+  const table = page.getByRole("region", { name: "Fields table" });
+  const rows = table.locator("tbody tr:not([aria-hidden])");
+  expect(await rows.count()).toBeLessThan(100);
+  const before = await rows.allTextContents();
+
+  await table.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  // Rows rendered at the bottom were not in the DOM before the scroll.
+  await expect.poll(async () => before.includes((await rows.last().textContent()) ?? "")).toBe(false);
+  await expect(rows.last()).toBeInViewport();
+  expect(await rows.count()).toBeLessThan(100);
 });
