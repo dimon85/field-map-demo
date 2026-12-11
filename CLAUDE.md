@@ -32,6 +32,16 @@ Run `pnpm check && pnpm test && pnpm build` before saying a change is done.
 
 Every problem found while building goes into `docs/agent-log.md`, one row each: PR, who found it (`me`, `agent-review`, `ci`, `tests`, `build`, `typecheck`), type, severity, what was wrong, how it was fixed. Record your own mistakes honestly; the point is to measure them, not to look good. Also copy the rows into the PR's "Found during this PR" table.
 
+## Known pitfalls
+
+Lessons from this project's findings log; check them before repeating the mistake.
+
+- **Test results:** judge a run by its exit code and the full summary. Never filter output down to one line ("Tests 23 passed" hid "Test Files 1 failed").
+- **MapLibre 6 worker:** bundlers move the module and break the worker URL. The worker is copied to `public/` by `scripts/copy-maplibre-worker.mjs` and set with `setWorkerUrl`.
+- **Areas:** do not compute expected areas in your head; assert a tolerance or the format.
+- **Dependencies:** pnpm is strict; import only packages declared in `package.json` (types included).
+- **Commits:** run the tests on every commit when splitting work, not only on the last one.
+
 ## Code rules
 
 - Code, comments, commit messages and PR text in English.

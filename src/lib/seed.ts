@@ -19,13 +19,13 @@ function rect(west: number, south: number, east: number, north: number): FieldPo
 export const SEED_FIELDS: Field[] = [
   {
     id: "0b6f3c2e-6a1d-4c1e-9f5b-2f1d3a4b5c61",
-    name: "North-1",
+    name: "South-1",
     crop: "wheat",
     geometry: rect(32.0, 48.3, 32.0138, 48.3054),
   },
   {
     id: "1c7e4d3f-7b2e-4d2f-8a6c-3e2f4b5c6d72",
-    name: "North-2",
+    name: "South-2",
     crop: "sunflower",
     geometry: rect(32.0138, 48.3, 32.025, 48.3054),
   },

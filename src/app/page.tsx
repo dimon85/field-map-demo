@@ -1,10 +1,15 @@
+import { FieldMapLoader } from "@/components/field-map-loader";
+
 export default function Home() {
   return (
-    <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-2xl font-semibold">Field map demo</h1>
-      <p className="mt-2 text-gray-600">
-        Draw and manage farm fields on a map. Work in progress.
-      </p>
-    </main>
+    <div className="flex h-dvh flex-col">
+      <header className="flex items-baseline gap-3 border-b border-gray-200 px-4 py-3">
+        <h1 className="text-lg font-semibold">Field map demo</h1>
+        <p className="text-sm text-gray-500">Farm fields on satellite imagery</p>
+      </header>
+      <main className="min-h-0 flex-1">
+        <FieldMapLoader />
+      </main>
+    </div>
   );
 }
