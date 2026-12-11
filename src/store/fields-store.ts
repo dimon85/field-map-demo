@@ -32,6 +32,8 @@ interface FieldsState {
   editErrors: string[];
   /** Whether the left panel (filter and table) is shown; hidden gives the map the room. */
   panelOpen: boolean;
+  /** False until saved fields are read from storage; the panel shows a skeleton meanwhile. */
+  hydrated: boolean;
 
   addField(field: Field): void;
   updateField(id: string, patch: FieldPatch): void;
@@ -84,6 +86,8 @@ export const useFieldsStore = create<FieldsState>()(
     (set) => ({
       fields: SEED_FIELDS,
       ...INITIAL_UI,
+      // Not part of INITIAL_UI: resetting the demo data must not bring the skeleton back.
+      hydrated: false,
       addField: (field) => set((s) => ({ fields: [...s.fields, field] })),
       updateField: (id, patch) =>
         set((s) => ({ fields: s.fields.map((f) => (f.id === id ? { ...f, ...patch } : f)) })),
@@ -172,6 +176,7 @@ export const useFieldsStore = create<FieldsState>()(
       // Hydrated explicitly after mount (see FieldMapLoader): the static export renders
       // without localStorage, so automatic hydration would make server and client HTML differ.
       skipHydration: true,
+      onRehydrateStorage: () => () => useFieldsStore.setState({ hydrated: true }),
       storage: createJSONStorage(() => localStorage),
       // Only data is persisted; selection, hover and filter are per session.
       partialize: (s) => ({ fields: s.fields }),

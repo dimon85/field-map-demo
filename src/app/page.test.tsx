@@ -7,4 +7,9 @@ describe("Home", () => {
     render(<Home />);
     expect(screen.getByRole("heading", { name: "Field map" })).toBeInTheDocument();
   });
+
+  it("shows a map skeleton while the map code loads", () => {
+    render(<Home />);
+    expect(screen.getByRole("status", { name: "Loading map" })).toBeInTheDocument();
+  });
 });

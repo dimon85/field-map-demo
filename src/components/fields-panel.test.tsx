@@ -64,3 +64,21 @@ describe("FieldsPanel", () => {
     expect(screen.getByText("No fields match the filter.")).toBeInTheDocument();
   });
 });
+
+describe("loading skeleton", () => {
+  it("shows placeholders instead of demo fields until saved fields are read", () => {
+    act(() => useFieldsStore.setState({ hydrated: false }));
+    render(<FieldsPanel />);
+    expect(screen.getByRole("status", { name: "Loading fields" })).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    act(() => useFieldsStore.setState({ hydrated: true }));
+    expect(screen.queryByRole("status", { name: "Loading fields" })).not.toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("does not come back when the demo data is reset", () => {
+    act(() => useFieldsStore.getState().reset());
+    expect(useFieldsStore.getState().hydrated).toBe(true);
+  });
+});
