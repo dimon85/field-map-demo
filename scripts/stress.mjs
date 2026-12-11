@@ -25,6 +25,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 
 const fieldCount = () => page.evaluate(() => window.__fieldsStore.getState().fields.length);
+const storageFull = () => page.evaluate(() => window.__fieldsStore.getState().storageFull);
 async function waitReady() {
   await page.waitForFunction(() => window.__fieldMap && window.__fieldsStore?.getState().hydrated, null, {
     timeout: 120_000,
@@ -108,19 +109,25 @@ await waitReady();
 
 const rows = [];
 let batch = null;
+let fullAt = null;
 for (const target of CHECKPOINTS) {
   while ((await fieldCount()) < target) {
     batch = await addBatch();
     if (errors.length) break;
+    if (fullAt == null && (await storageFull())) fullAt = await fieldCount();
   }
   if (errors.length) break;
-  const t0 = Date.now();
-  await page.reload();
-  await waitReady();
-  await page.waitForFunction((n) => document.querySelectorAll("tbody tr").length >= n, target, {
-    timeout: 120_000,
-  });
-  const reload = Date.now() - t0;
+  // Once storage is full, a reload would drop the unsaved fields: skip it.
+  let reload = null;
+  if (fullAt == null) {
+    const t0 = Date.now();
+    await page.reload();
+    await waitReady();
+    await page.waitForFunction((n) => document.querySelectorAll("tbody tr").length >= n, target, {
+      timeout: 120_000,
+    });
+    reload = Date.now() - t0;
+  }
   const row = {
     fields: await fieldCount(),
     ...batch,
@@ -128,6 +135,7 @@ for (const target of CHECKPOINTS) {
     hoverPaint: await hoverPaint(),
     validate: await validationCost(OVERLAPPING),
     reload,
+    warning: await page.getByRole("alert").filter({ hasText: "Too many fields" }).isVisible(),
     ...(await sample()),
   };
   rows.push(row);
@@ -159,11 +167,11 @@ Each step adds test fields with the "+1000 test fields" button, then measures:
 - **Store update:** one UI-only update (hover), averaged over 21.
 - **Hover a row:** mouse over a table row until the next paint, averaged over 10.
 - **Validate:** checking one new shape against every field (drawing or editing a boundary).
-- **Reload:** page reload until the table shows every field.
+- **Reload:** page reload until the table shows every field; skipped once storage is full, because a reload would drop the unsaved fields.
 
 | Fields | Add 1000: handler, ms | to paint, ms | map source, ms | Store update, ms | Hover a row, ms | Validate, ms | Reload, ms | Storage, MB | JS heap, MB | Table rows |
 |---|---|---|---|---|---|---|---|---|---|---|
 ${table}
-${errors.length ? `\n**Stopped on an error:** ${errors[0]}\n` : ""}`,
+${fullAt == null ? "" : `\n**localStorage full from ${f0(fullAt)} fields:** the app keeps working in memory and shows the warning (${rows.at(-1)?.warning ? "seen" : "not seen"} at the last step).\n`}${errors.length ? `\n**Stopped on an error:** ${errors[0]}\n` : ""}`,
 );
 console.log(`docs/stress.md: ${rows.length} checkpoints${errors.length ? `, error: ${errors[0]}` : ""}`);

@@ -9,13 +9,14 @@ Each step adds test fields with the "+1000 test fields" button, then measures:
 - **Store update:** one UI-only update (hover), averaged over 21.
 - **Hover a row:** mouse over a table row until the next paint, averaged over 10.
 - **Validate:** checking one new shape against every field (drawing or editing a boundary).
-- **Reload:** page reload until the table shows every field.
+- **Reload:** page reload until the table shows every field; skipped once storage is full, because a reload would drop the unsaved fields.
 
 | Fields | Add 1000: handler, ms | to paint, ms | map source, ms | Store update, ms | Hover a row, ms | Validate, ms | Reload, ms | Storage, MB | JS heap, MB | Table rows |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1,003 | 3 | 69 | 69 | 0.4 | 18 | 10 | 761 | 0.3 | 48 | 1,003 |
-| 2,003 | 8 | 91 | 91 | 0.8 | 29 | 15 | 901 | 0.5 | 57 | 2,003 |
-| 5,003 | 25 | 202 | 202 | 2.2 | 51 | 35 | 1,009 | 1.4 | 184 | 5,003 |
-| 10,003 | 52 | 369 | 369 | 4.4 | 109 | 66 | 1,495 | 2.7 | 264 | 10,003 |
+| 1,003 | 3 | 66 | 66 | 0.5 | 51 | 10 | 1,001 | 0.3 | 53 | 1,003 |
+| 2,003 | 9 | 86 | 86 | 1.0 | 51 | 16 | 928 | 0.5 | 45 | 2,003 |
+| 5,003 | 27 | 216 | 216 | 2.6 | 54 | 37 | 1,320 | 1.4 | 193 | 5,003 |
+| 10,003 | 20 | 346 | 346 | 5.1 | 157 | 72 | 1,517 | 2.7 | 332 | 10,003 |
+| 20,003 | 52 | 901 | 901 | 8.7 | 210 | 140 | – | 5.2 | 389 | 20,003 |
 
-**Stopped on an error:** Failed to execute 'setItem' on 'Storage': Setting the value of 'field-map-demo/fields' exceeded the quota.
+**localStorage full from 20,003 fields:** the app keeps working in memory and shows the warning (seen at the last step).

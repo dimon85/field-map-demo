@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { CROPS, fieldSchema, type Crop, type Field } from "@/lib/field";
 import { describeIssue, validateGeometry } from "@/lib/geometry";
+import { createSafeStorage } from "@/lib/safe-storage";
 import type { FieldPolygon } from "@/lib/field";
 import { SEED_FIELDS } from "@/lib/seed";
 
@@ -34,6 +35,8 @@ interface FieldsState {
   panelOpen: boolean;
   /** False until saved fields are read from storage; the panel shows a skeleton meanwhile. */
   hydrated: boolean;
+  /** True when the last save did not fit in localStorage: changes live only in this tab. */
+  storageFull: boolean;
 
   addField(field: Field): void;
   /** Adds many fields in one update, without geometry checks; for generated test data. */
@@ -90,6 +93,8 @@ export const useFieldsStore = create<FieldsState>()(
       ...INITIAL_UI,
       // Not part of INITIAL_UI: resetting the demo data must not bring the skeleton back.
       hydrated: false,
+      // Not part of INITIAL_UI either: only the next save can tell whether storage has room.
+      storageFull: false,
       addField: (field) => set((s) => ({ fields: [...s.fields, field] })),
       addFields: (fields) => set((s) => ({ fields: [...s.fields, ...fields] })),
       updateField: (id, patch) =>
@@ -180,7 +185,15 @@ export const useFieldsStore = create<FieldsState>()(
       // without localStorage, so automatic hydration would make server and client HTML differ.
       skipHydration: true,
       onRehydrateStorage: () => () => useFieldsStore.setState({ hydrated: true }),
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() =>
+        createSafeStorage(
+          () => localStorage,
+          (full) => {
+            // Setting the flag saves the state again; changing it only when it differs ends that loop.
+            if (useFieldsStore.getState().storageFull !== full) useFieldsStore.setState({ storageFull: full });
+          },
+        ),
+      ),
       // Only data is persisted; selection, hover and filter are per session.
       partialize: (s) => ({ fields: s.fields }),
       // Stored data is untrusted: parse it, and fall back to the seed if it is broken.
