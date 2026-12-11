@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "check": "next typegen && tsc --noEmit && eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "metrics": "node scripts/metrics.mjs"
   },
   "dependencies": {
     "next": "16.5.1",
