@@ -11,6 +11,7 @@ import {
 } from "@/lib/field";
 import { areaHa } from "@/lib/geometry";
 import { useFieldsStore } from "@/store/fields-store";
+import { BoundaryEditor } from "./boundary-editor";
 import { ConfirmDialog } from "./confirm-dialog";
 import { CropSelect } from "./crop-select";
 
@@ -24,13 +25,15 @@ const inputClass =
 export function FieldDetails() {
   const field = useFieldsStore((s) => s.fields.find((f) => f.id === s.selectedId));
   const mode = useFieldsStore((s) => s.mode);
-  if (!field || mode !== "view") return null;
+  if (!field || mode === "draw") return null;
+  if (mode === "edit") return <BoundaryEditor field={field} />;
   return <FieldPanel key={field.id} field={field} />;
 }
 
 function FieldPanel({ field }: { field: Field }) {
   const select = useFieldsStore((s) => s.select);
   const removeField = useFieldsStore((s) => s.removeField);
+  const startEditing = useFieldsStore((s) => s.startEditing);
 
   return (
     <aside
@@ -53,6 +56,14 @@ function FieldPanel({ field }: { field: Field }) {
       </div>
 
       <FieldForm field={field} />
+
+      <button
+        type="button"
+        onClick={startEditing}
+        className="self-start rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+      >
+        Edit boundary
+      </button>
 
       <div className="mt-auto border-t border-gray-200 pt-4">
         <ConfirmDialog

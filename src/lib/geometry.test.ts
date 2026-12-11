@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FieldPolygon } from "./field";
-import { areaHa, describeIssue, validateGeometry } from "./geometry";
+import { areaHa, describeIssue, sameBoundary, validateGeometry } from "./geometry";
 import { SEED_FIELDS } from "./seed";
 
 const [south1, south2] = SEED_FIELDS;
@@ -59,5 +59,27 @@ describe("validateGeometry", () => {
       expect.objectContaining({ kind: "overlap", fieldId: south1.id, fieldName: "South-1" }),
     ]);
     expect(describeIssue(issues[0])).toMatch(/^Overlaps South-1 by \d+\.\d{2} ha\.$/);
+  });
+});
+
+describe("sameBoundary", () => {
+  const ridge = SEED_FIELDS[2].geometry;
+  const shifted = (by: number): FieldPolygon => ({
+    type: "Polygon",
+    coordinates: [ridge.coordinates[0].map(([lng, lat]) => [lng + by, lat] as [number, number])],
+  });
+
+  it("treats a copy and a copy rounded to 9 decimals as unchanged", () => {
+    expect(sameBoundary(ridge, structuredClone(ridge))).toBe(true);
+    expect(sameBoundary(ridge, shifted(1e-10))).toBe(true);
+  });
+
+  it("sees a moved corner and a different number of corners", () => {
+    expect(sameBoundary(ridge, shifted(1e-6))).toBe(false);
+    const triangle: FieldPolygon = {
+      type: "Polygon",
+      coordinates: [[...ridge.coordinates[0].slice(0, 3), ridge.coordinates[0][0]]],
+    };
+    expect(sameBoundary(ridge, triangle)).toBe(false);
   });
 });

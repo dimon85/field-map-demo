@@ -10,7 +10,7 @@ export const STORAGE_KEY = "field-map-demo/fields";
 
 type FieldPatch = Partial<Pick<Field, "name" | "crop" | "cadastralNumber" | "geometry">>;
 
-export type MapMode = "view" | "draw";
+export type MapMode = "view" | "draw" | "edit";
 
 /** Where a selection came from: the map only moves the camera for selections made elsewhere. */
 export type SelectionSource = "map" | "table";
@@ -26,6 +26,10 @@ interface FieldsState {
   mode: MapMode;
   /** Why the last drawn shape was rejected; empty when there is nothing to show. */
   drawErrors: string[];
+  /** The boundary being edited, as it is now on the map; null outside edit mode. */
+  editDraft: FieldPolygon | null;
+  /** Why the edited boundary could not be saved; empty when there is nothing to show. */
+  editErrors: string[];
 
   addField(field: Field): void;
   updateField(id: string, patch: FieldPatch): void;
@@ -37,6 +41,12 @@ interface FieldsState {
   cancelDrawing(): void;
   /** Validates a closed shape: adds and selects it as a new field, or keeps drawing with errors. */
   finishDrawing(geometry: FieldPolygon): void;
+  /** Starts editing the selected field's boundary. */
+  startEditing(): void;
+  updateEditDraft(geometry: FieldPolygon): void;
+  cancelEditing(): void;
+  /** Validates the draft against the other fields: saves it, or stays in edit mode with errors. */
+  finishEditing(): void;
   reset(): void;
 }
 
@@ -47,7 +57,11 @@ const INITIAL_UI = {
   visibleCrops: [...CROPS],
   mode: "view",
   drawErrors: [],
+  editDraft: null,
+  editErrors: [],
 } satisfies Partial<FieldsState>;
+
+const VIEW_MODE = { mode: "view", editDraft: null, editErrors: [] } satisfies Partial<FieldsState>;
 
 const NEW_FIELD_CROP: Crop = "wheat";
 
@@ -76,7 +90,12 @@ export const useFieldsStore = create<FieldsState>()(
           hoveredId: s.hoveredId === id ? null : s.hoveredId,
         })),
       select: (id, source = "table") =>
-        set({ selectedId: id, selectionSource: id ? source : null }),
+        set((s) => ({
+          selectedId: id,
+          selectionSource: id ? source : null,
+          // Picking another field abandons an unsaved boundary edit.
+          ...(s.mode === "edit" && id !== s.selectedId ? VIEW_MODE : {}),
+        })),
       hover: (id) => set({ hoveredId: id }),
       toggleCrop: (crop) =>
         set((s) => {
@@ -86,7 +105,13 @@ export const useFieldsStore = create<FieldsState>()(
           // A field hidden by the filter cannot stay selected.
           const selected = s.fields.find((f) => f.id === s.selectedId);
           const keepSelection = selected ? visibleCrops.includes(selected.crop) : false;
-          return keepSelection ? { visibleCrops } : { visibleCrops, selectedId: null, selectionSource: null };
+          if (keepSelection) return { visibleCrops };
+          return {
+            visibleCrops,
+            selectedId: null,
+            selectionSource: null,
+            ...(s.mode === "edit" ? VIEW_MODE : {}),
+          };
         }),
       startDrawing: () =>
         set({ mode: "draw", drawErrors: [], selectedId: null, selectionSource: null }),
@@ -111,6 +136,27 @@ export const useFieldsStore = create<FieldsState>()(
             visibleCrops: s.visibleCrops.includes(field.crop)
               ? s.visibleCrops
               : [...s.visibleCrops, field.crop],
+          };
+        }),
+      startEditing: () =>
+        set((s) => {
+          const field = s.fields.find((f) => f.id === s.selectedId);
+          if (!field || s.mode !== "view") return {};
+          return { mode: "edit", editDraft: field.geometry, editErrors: [] };
+        }),
+      updateEditDraft: (geometry) => set({ editDraft: geometry }),
+      cancelEditing: () => set(VIEW_MODE),
+      finishEditing: () =>
+        set((s) => {
+          const id = s.selectedId;
+          if (s.mode !== "edit" || !s.editDraft || !id) return {};
+          const others = s.fields.filter((f) => f.id !== id);
+          const issues = validateGeometry(s.editDraft, others);
+          if (issues.length > 0) return { editErrors: issues.map(describeIssue) };
+          const geometry = s.editDraft;
+          return {
+            fields: s.fields.map((f) => (f.id === id ? { ...f, geometry } : f)),
+            ...VIEW_MODE,
           };
         }),
       reset: () => set({ fields: SEED_FIELDS, ...INITIAL_UI }),

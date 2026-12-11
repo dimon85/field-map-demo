@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { setWorkerUrl, type ExpressionSpecification } from "maplibre-gl";
+import { setWorkerUrl, type ExpressionSpecification, type Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Map, {
   AttributionControl,
@@ -38,6 +38,17 @@ function markRenderedFields(e: MapEvent) {
   map.getContainer().dataset.fieldsRendered = String(ids.size);
 }
 
+/** Re-fits the camera if the selected field is not fully on screen. */
+function keepSelectedInView(map: MapLibreMap) {
+  const { selectedId, fields } = useFieldsStore.getState();
+  const field = fields.find((f) => f.id === selectedId);
+  const bounds = field && fieldsBounds([field]);
+  if (!bounds) return;
+  const view = map.getBounds();
+  const inView = view.contains([bounds[0], bounds[1]]) && view.contains([bounds[2], bounds[3]]);
+  if (!inView) map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 400 });
+}
+
 function fieldIdAt(e: MapLayerMouseEvent): string | null {
   return (e.features?.[0]?.properties?.fieldId as string | undefined) ?? null;
 }
@@ -53,10 +64,13 @@ export default function FieldMap() {
 
   const data = useMemo(() => toFeatureCollection(fields), [fields]);
   // The filter is a layer expression: toggling a crop does not rebuild the source.
-  const cropFilter = useMemo<ExpressionSpecification>(
-    () => ["in", ["get", "crop"], ["literal", visibleCrops]],
-    [visibleCrops],
-  );
+  const mode = useFieldsStore((s) => s.mode);
+  // While a boundary is edited, Terra Draw shows the editable copy; hide the saved shape under it.
+  const editingId = mode === "edit" ? selectedId : null;
+  const cropFilter = useMemo<ExpressionSpecification>(() => {
+    const byCrop: ExpressionSpecification = ["in", ["get", "crop"], ["literal", visibleCrops]];
+    return editingId ? ["all", byCrop, ["!=", ["get", "fieldId"], editingId]] : byCrop;
+  }, [visibleCrops, editingId]);
   // Only the first render decides the initial view; later edits must not move the camera.
   const [initialView] = useState(() => {
     const bounds = fieldsBounds(fields);
@@ -85,14 +99,10 @@ export default function FieldMap() {
       onIdle={markRenderedFields}
       onResize={(e) => {
         // The details panel narrows the map when a field is selected; keep that field on screen.
-        const { selectedId, fields } = useFieldsStore.getState();
-        const field = fields.find((f) => f.id === selectedId);
-        const bounds = field && fieldsBounds([field]);
-        if (!bounds) return;
-        const view = e.target.getBounds();
-        const inView =
-          view.contains([bounds[0], bounds[1]]) && view.contains([bounds[2], bounds[3]]);
-        if (!inView) e.target.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 400 });
+        // A table selection starts a fly-to sized for the wider map, so judge after it ends.
+        const map = e.target;
+        if (map.isMoving()) map.once("moveend", () => keepSelectedInView(map));
+        else keepSelectedInView(map);
       }}
       onClick={(e) => {
         // While drawing, clicks belong to Terra Draw; the closing click must not deselect the new field.

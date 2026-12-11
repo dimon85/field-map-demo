@@ -54,3 +54,20 @@ export function describeIssue(issue: GeometryIssue): string {
       return `Overlaps ${issue.fieldName} by ${issue.areaHa.toFixed(2)} ha.`;
   }
 }
+
+/** Terra Draw rounds coordinates to 9 decimals; closer than this counts as the same point. */
+const SAME_POINT_DEGREES = 1e-8;
+
+/** True when two boundaries have the same corners in the same order. */
+export function sameBoundary(a: FieldPolygon, b: FieldPolygon): boolean {
+  const [ringA] = a.coordinates;
+  const [ringB] = b.coordinates;
+  return (
+    ringA.length === ringB.length &&
+    ringA.every(
+      ([lng, lat], i) =>
+        Math.abs(lng - ringB[i][0]) < SAME_POINT_DEGREES &&
+        Math.abs(lat - ringB[i][1]) < SAME_POINT_DEGREES,
+    )
+  );
+}

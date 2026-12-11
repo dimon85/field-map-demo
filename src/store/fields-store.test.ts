@@ -176,4 +176,68 @@ describe("drawing", () => {
     cancelDrawing();
     expect(useFieldsStore.getState()).toMatchObject({ mode: "view", drawErrors: [] });
   });
+
+  describe("boundary editing", () => {
+    const ridge = SEED_FIELDS[2];
+
+    it("starts only with a selected field, from its saved boundary", () => {
+      const { startEditing, select } = useFieldsStore.getState();
+      startEditing();
+      expect(useFieldsStore.getState().mode).toBe("view");
+      select(ridge.id);
+      startEditing();
+      expect(useFieldsStore.getState()).toMatchObject({ mode: "edit", editDraft: ridge.geometry });
+    });
+
+    it("saves a valid draft and returns to view mode", () => {
+      const { select, startEditing, updateEditDraft, finishEditing } = useFieldsStore.getState();
+      select(ridge.id);
+      startEditing();
+      updateEditDraft(emptyArea);
+      finishEditing();
+      const state = useFieldsStore.getState();
+      expect(state.fields.find((f) => f.id === ridge.id)?.geometry).toEqual(emptyArea);
+      expect(state).toMatchObject({ mode: "view", editDraft: null, editErrors: [] });
+      expect(state.selectedId).toBe(ridge.id);
+    });
+
+    it("does not count the field being edited as an overlap", () => {
+      const { select, startEditing, finishEditing } = useFieldsStore.getState();
+      select(ridge.id);
+      startEditing();
+      finishEditing();
+      expect(useFieldsStore.getState()).toMatchObject({ mode: "view", editErrors: [] });
+    });
+
+    it("keeps editing with the rule's message when the draft overlaps a neighbour", () => {
+      const { select, startEditing, updateEditDraft, finishEditing } = useFieldsStore.getState();
+      select(ridge.id);
+      startEditing();
+      updateEditDraft(overlapping);
+      finishEditing();
+      const state = useFieldsStore.getState();
+      expect(state.mode).toBe("edit");
+      expect(state.editErrors).toEqual([expect.stringMatching(/overlaps/i)]);
+      expect(state.fields.find((f) => f.id === ridge.id)?.geometry).toEqual(ridge.geometry);
+    });
+
+    it("cancel keeps the saved boundary", () => {
+      const { select, startEditing, updateEditDraft, cancelEditing } = useFieldsStore.getState();
+      select(ridge.id);
+      startEditing();
+      updateEditDraft(emptyArea);
+      cancelEditing();
+      const state = useFieldsStore.getState();
+      expect(state).toMatchObject({ mode: "view", editDraft: null });
+      expect(state.fields.find((f) => f.id === ridge.id)?.geometry).toEqual(ridge.geometry);
+    });
+
+    it("selecting another field abandons the edit", () => {
+      const { select, startEditing } = useFieldsStore.getState();
+      select(ridge.id);
+      startEditing();
+      select(SEED_FIELDS[0].id);
+      expect(useFieldsStore.getState()).toMatchObject({ mode: "view", editDraft: null });
+    });
+  });
 });

@@ -10,7 +10,7 @@ export function DrawPanel() {
 
   return (
     <div className="flex flex-col gap-2">
-      {mode === "view" ? (
+      {mode === "edit" ? null : mode === "view" ? (
         <button
           type="button"
           onClick={startDrawing}
