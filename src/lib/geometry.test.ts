@@ -83,3 +83,34 @@ describe("sameBoundary", () => {
     expect(sameBoundary(ridge, triangle)).toBe(false);
   });
 });
+
+describe("validateGeometry edge cases", () => {
+  const polygonOf = (positions: [number, number][]): FieldPolygon => ({
+    type: "Polygon",
+    coordinates: [positions],
+  });
+
+  it("rejects a field above 10 000 ha with its area in the message", () => {
+    // About 37 x 56 km, far bigger than any real field.
+    const huge = polygonOf([
+      [31.5, 48.0],
+      [32.0, 48.0],
+      [32.0, 48.5],
+      [31.5, 48.5],
+      [31.5, 48.0],
+    ]);
+    const issues = validateGeometry(huge, []);
+    expect(issues.map((i) => i.kind)).toEqual(["too-large"]);
+    expect(describeIssue(issues[0])).toMatch(/^Too large: \d+ ha, maximum is 10000 ha\.$/);
+  });
+
+  it("rejects a flat shape whose corners lie on one line", () => {
+    const flat = polygonOf([
+      [32.0, 48.0],
+      [32.01, 48.0],
+      [32.02, 48.0],
+      [32.0, 48.0],
+    ]);
+    expect(validateGeometry(flat, [])).not.toEqual([]);
+  });
+});
