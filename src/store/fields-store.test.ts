@@ -95,12 +95,28 @@ describe("UI state", () => {
   });
 
   it("does not persist selection, hover or filter", () => {
-    const { select, hover, toggleCrop } = useFieldsStore.getState();
+    const { select, hover, toggleCrop, addField } = useFieldsStore.getState();
     select(SEED_FIELDS[0].id);
     hover(SEED_FIELDS[1].id);
     toggleCrop("soy");
+    addField(newField);
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
     expect(Object.keys(stored.state)).toEqual(["fields"]);
+  });
+
+  it("saves only when fields change, not on UI-only updates", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const { select, hover, toggleCrop, togglePanel, addField } = useFieldsStore.getState();
+
+    select(SEED_FIELDS[0].id);
+    hover(SEED_FIELDS[1].id);
+    toggleCrop("soy");
+    togglePanel();
+    expect(setItem).not.toHaveBeenCalled();
+
+    addField(newField);
+    expect(setItem).toHaveBeenCalledOnce();
+    setItem.mockRestore();
   });
 });
 
@@ -252,11 +268,11 @@ describe("when localStorage is full", () => {
     expect(() => addField(newField)).not.toThrow();
     expect(useFieldsStore.getState()).toMatchObject({ storageFull: true });
     expect(useFieldsStore.getState().fields).toHaveLength(4);
-    // One save for the change, one more for the flag, which then stays the same: no loop.
-    expect(setItem).toHaveBeenCalledTimes(2);
+    // One save for the change; setting the flag does not change fields, so no second save and no loop.
+    expect(setItem).toHaveBeenCalledOnce();
 
     hover(newField.id);
-    expect(setItem).toHaveBeenCalledTimes(3);
+    expect(setItem).toHaveBeenCalledOnce();
 
     setItem.mockRestore();
     useFieldsStore.getState().removeField(newField.id);

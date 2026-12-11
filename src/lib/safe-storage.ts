@@ -1,4 +1,4 @@
-import type { StateStorage } from "zustand/middleware";
+import type { PersistStorage, StateStorage } from "zustand/middleware";
 
 /** True for "storage is full": the name differs between browsers, older ones only set a code. */
 export function isQuotaError(error: unknown): boolean {
@@ -32,5 +32,33 @@ export function createSafeStorage(
       onFull(false);
     },
     removeItem: (name) => getStorage().removeItem(name),
+  };
+}
+
+/**
+ * Skips a save when `pick(state)` is the same object as last time, so updates that do not touch
+ * persisted data (hover, selection) are not serialised at all. Store updates replace changed
+ * objects, so comparing references is enough. Reading or removing forgets the last save.
+ */
+export function saveOnlyWhenChanged<S>(
+  storage: PersistStorage<S>,
+  pick: (state: S) => unknown,
+): PersistStorage<S> {
+  let last: { value: unknown } | null = null;
+  return {
+    getItem: (name) => {
+      last = null;
+      return storage.getItem(name);
+    },
+    setItem: (name, value) => {
+      const picked = pick(value.state);
+      if (last && last.value === picked) return;
+      last = { value: picked };
+      return storage.setItem(name, value);
+    },
+    removeItem: (name) => {
+      last = null;
+      return storage.removeItem(name);
+    },
   };
 }

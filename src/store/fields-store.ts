@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { CROPS, fieldSchema, type Crop, type Field } from "@/lib/field";
 import { describeIssue, validateGeometry } from "@/lib/geometry";
-import { createSafeStorage } from "@/lib/safe-storage";
+import { createSafeStorage, saveOnlyWhenChanged } from "@/lib/safe-storage";
 import type { FieldPolygon } from "@/lib/field";
 import { SEED_FIELDS } from "@/lib/seed";
 
@@ -85,6 +85,18 @@ function nextFieldName(fields: Field[]): string {
 }
 
 const persistedSchema = z.object({ fields: z.array(fieldSchema) });
+
+const jsonStorage = createJSONStorage<{ fields: Field[] }>(() =>
+  createSafeStorage(
+    () => localStorage,
+    (full) => {
+      // Changing the flag is a store update too; changing it only when it differs avoids a loop.
+      if (useFieldsStore.getState().storageFull !== full) useFieldsStore.setState({ storageFull: full });
+    },
+  ),
+);
+// Only fields are persisted: skip the save (and serialising every field) when they did not change.
+const persistedStorage = jsonStorage && saveOnlyWhenChanged(jsonStorage, (state) => state.fields);
 
 export const useFieldsStore = create<FieldsState>()(
   persist(
@@ -185,15 +197,7 @@ export const useFieldsStore = create<FieldsState>()(
       // without localStorage, so automatic hydration would make server and client HTML differ.
       skipHydration: true,
       onRehydrateStorage: () => () => useFieldsStore.setState({ hydrated: true }),
-      storage: createJSONStorage(() =>
-        createSafeStorage(
-          () => localStorage,
-          (full) => {
-            // Setting the flag saves the state again; changing it only when it differs ends that loop.
-            if (useFieldsStore.getState().storageFull !== full) useFieldsStore.setState({ storageFull: full });
-          },
-        ),
-      ),
+      storage: persistedStorage,
       // Only data is persisted; selection, hover and filter are per session.
       partialize: (s) => ({ fields: s.fields }),
       // Stored data is untrusted: parse it, and fall back to the seed if it is broken.
