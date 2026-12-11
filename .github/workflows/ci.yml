@@ -23,3 +23,7 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+      - name: Install browser for e2e
+        run: pnpm exec playwright install --with-deps chromium
+      - name: E2E tests (static export in a real browser)
+        run: pnpm e2e
